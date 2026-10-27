@@ -1,2 +1,16 @@
-
+# macOS
 .DS_Store
+
+# PyCharm
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Django
+shop/venv/
+shop/db.sqlite3
+shop/.env
+shop/staticfiles/
+shop/media/
