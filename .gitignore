@@ -14,3 +14,4 @@ shop/db.sqlite3
 shop/.env
 shop/staticfiles/
 shop/media/
+shop/seed_catalog.py
