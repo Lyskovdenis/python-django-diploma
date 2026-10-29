@@ -17,3 +17,5 @@ shop/media/
 shop/seed_catalog.py
 test-venv/
 venv/
+diploma-frontend/build/
+diploma-frontend/diploma_frontend.egg-info/
