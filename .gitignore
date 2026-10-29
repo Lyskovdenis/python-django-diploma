@@ -15,3 +15,5 @@ shop/.env
 shop/staticfiles/
 shop/media/
 shop/seed_catalog.py
+test-venv/
+venv/
