@@ -1,9 +1,35 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
+
+
+class ActiveManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+
+
+def validate_price(value):
+    if value <= 0:
+        raise ValidationError("Цена должна быть больше нуля.")
 
 
 class Category(models.Model):
     name = models.CharField("Название", max_length=100)
     slug = models.SlugField("Slug", max_length=100, unique=True)
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="children",
+        verbose_name="Родительская категория",
+    )
+    is_deleted = models.BooleanField("Удалена", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
 
     class Meta:
         verbose_name = "Категория"
@@ -11,6 +37,24 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        if self.parent:
+            depth = 1
+            parent = self.parent
+            while parent.parent:
+                depth += 1
+                parent = parent.parent
+            if depth >= 2:
+                raise ValidationError(
+                    "Категория может иметь не более двух уровней вложенности."
+                )
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+        self.products.update(is_deleted=True, deleted_at=self.deleted_at)
 
 
 class Product(models.Model):
@@ -23,7 +67,12 @@ class Product(models.Model):
     name = models.CharField("Название", max_length=200)
     slug = models.SlugField("Slug", max_length=200, unique=True)
     description = models.TextField("Описание", blank=True)
-    price = models.DecimalField("Цена", max_digits=10, decimal_places=2)
+    price = models.DecimalField(
+        "Цена",
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01), validate_price],
+    )
     image = models.ImageField(
         "Изображение",
         upload_to="products/",
@@ -32,7 +81,12 @@ class Product(models.Model):
     )
     is_popular = models.BooleanField("Популярный товар", default=False)
     is_limited = models.BooleanField("Ограниченная серия", default=False)
+    is_deleted = models.BooleanField("Удалён", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
     created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
 
     class Meta:
         verbose_name = "Товар"
@@ -41,3 +95,8 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
