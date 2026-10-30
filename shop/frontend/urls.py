@@ -1,18 +1,20 @@
 from django.urls import path
 from django.views.generic import TemplateView
 
+from . import views
+
 urlpatterns = [
     path('', TemplateView.as_view(template_name="frontend/index.html")),
     path('about/', TemplateView.as_view(template_name="frontend/about.html")),
     path('cart/', TemplateView.as_view(template_name="frontend/cart.html")),
-    path('catalog/', TemplateView.as_view(template_name="frontend/catalog.html")),
-    path('catalog/<int:id>/', TemplateView.as_view(template_name="frontend/catalog.html")),
+    path('catalog/', views.catalog, name="catalog"),
+    path('catalog/<int:id>/', views.catalog, name="category_detail"),
     path('history-order/', TemplateView.as_view(template_name="frontend/historyorder.html")),
     path('order-detail/<int:id>/', TemplateView.as_view(template_name="frontend/oneorder.html")),
     path('orders/<int:id>/', TemplateView.as_view(template_name="frontend/order.html")),
     path('payment/<int:id>/', TemplateView.as_view(template_name="frontend/payment.html")),
     path('payment-someone/', TemplateView.as_view(template_name="frontend/paymentsomeone.html")),
-    path('product/<int:id>/', TemplateView.as_view(template_name="frontend/product.html")),
+    path('product/<int:id>/', views.product, name="product_detail"),
     path('profile/', TemplateView.as_view(template_name="frontend/profile.html")),
     path('progress-payment/', TemplateView.as_view(template_name="frontend/progressPayment.html")),
     path('sale/', TemplateView.as_view(template_name="frontend/sale.html")),
