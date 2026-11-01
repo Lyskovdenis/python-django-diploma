@@ -51,11 +51,7 @@ def catalog_api(request):
 
     cards = []
     for product in products:
-        image = (
-            product.image.url
-            if product.image
-            else "/static/frontend/assets/img/no-image.png"
-        )
+        image = product.image_url
         cards.append({
             "id": product.id,
             "title": product.name,

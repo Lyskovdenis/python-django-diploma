@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.templatetags.static import static
 
 
 class ActiveManager(models.Manager):
@@ -95,6 +96,30 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def image_url(self):
+        """Возвращает загруженное фото, демо-фото или заглушку."""
+        if self.image and self.image.storage.exists(self.image.name):
+            return self.image.url
+
+        demo_images = {
+            "Смартфон Pro X": "smartphone.webp",
+            "Ноутбук AirBook 14": "laptop.jpg",
+            "Беспроводные наушники SoundPro": "headphones.webp",
+            "Худи Basic Black": "hoodie.jpg",
+            "Куртка Urban Wind": "jacket.jpg",
+            "Рюкзак CityPack": "backpack.jpg",
+            "Часы Minimal Steel": "watch.webp",
+            "Футболка Classic White": "tshirt.jpeg",
+        }
+
+        filename = demo_images.get(self.name)
+
+        if filename:
+            return static(f"frontend/assets/img/demo/{filename}")
+
+        return static("frontend/assets/img/no-image.png")
 
     def delete(self, using=None, keep_parents=False):
         self.is_deleted = True
