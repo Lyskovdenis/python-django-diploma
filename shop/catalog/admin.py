@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import Category, Product, Review
+from .models import Cart, CartItem
 
 
 @admin.action(description="Soft delete выбранных товаров")
@@ -61,3 +62,23 @@ class ReviewAdmin(admin.ModelAdmin):
     list_filter = ("rating", "is_deleted", "created_at")
     search_fields = ("product__name", "user__username", "text")
     actions = [soft_delete_reviews]
+
+
+class CartItemInline(admin.TabularInline):
+    model = CartItem
+    extra = 0
+
+
+@admin.register(Cart)
+class CartAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "session_key", "is_deleted", "created_at")
+    list_filter = ("is_deleted",)
+    search_fields = ("user__username", "session_key")
+    inlines = [CartItemInline]
+
+
+@admin.register(CartItem)
+class CartItemAdmin(admin.ModelAdmin):
+    list_display = ("id", "cart", "product", "count", "is_deleted")
+    list_filter = ("is_deleted",)
+    search_fields = ("product__name", "cart__user__username")

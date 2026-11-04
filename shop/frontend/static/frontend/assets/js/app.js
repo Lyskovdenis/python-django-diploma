@@ -63,7 +63,7 @@ createApp({
 				})
 		},
 		getBasket() {
-			this.getData('/api/basket')
+			this.getData('/api/basket/')
 				.then((data) => {
 					const basket = {}
 					data.forEach((item) => {
@@ -93,32 +93,33 @@ createApp({
 		// 			}
 		// 		})
 		// },
-		addToBasket(item, count = 1) {
-			const { id } = item
-			this.postData('/api/basket', { id, count })
-				.then(({ data }) => {
-					this.basket = data
-				})
-				.catch(() => {
-					console.warn('Ошибка при добавлении заказа в корзину')
-				})
-		},
-		removeFromBasket(id, count) {
-			axios
-				.delete('/api/basket', {
-					data: JSON.stringify({ id, count }),
-					headers: {
-						'X-CSRFToken': this.getCookie('csrftoken'),
-						'Content-Type': 'application/json',
-					},
-				})
-				.then(({ data }) => {
-					this.basket = data
-				})
-				.catch(() => {
-					console.warn('Ошибка при удалении заказа из корзины')
-				})
-		},
+		        addToBasket(item, count = 1) {
+            const { id } = item
+
+            this.postData('/api/basket/', { id, count })
+                .then(({ data }) => {
+                    this.basket = data
+                })
+                .catch(() => {
+                    console.warn('Ошибка при добавлении заказа в корзину')
+                })
+        },
+		        removeFromBasket(id, count) {
+            axios
+                .delete('/api/basket/', {
+                    data: JSON.stringify({ id, count }),
+                    headers: {
+                        'X-CSRFToken': this.getCookie('csrftoken'),
+                        'Content-Type': 'application/json',
+                    },
+                })
+                .then(({ data }) => {
+                    this.basket = data
+                })
+                .catch(() => {
+                    console.warn('Ошибка при удалении заказа из корзины')
+                })
+        },
 		signOut() {
 			this.postData('/api/sign-out').finally(() => {
 				location.assign(`/`)

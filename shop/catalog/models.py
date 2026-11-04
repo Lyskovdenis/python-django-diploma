@@ -176,3 +176,91 @@ class Review(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class Cart(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="cart",
+        verbose_name="Пользователь",
+        null=True,
+        blank=True,
+    )
+    session_key = models.CharField(
+        "Ключ сессии",
+        max_length=64,
+        blank=True,
+        null=True,
+    )
+    is_deleted = models.BooleanField("Удалена", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Корзина"
+        verbose_name_plural = "Корзины"
+
+    def __str__(self):
+        if self.user:
+            return f"Корзина пользователя {self.user}"
+        return f"Гостевая корзина {self.session_key}"
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+        self.items.update(is_deleted=True, deleted_at=self.deleted_at)
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(
+        Cart,
+        on_delete=models.CASCADE,
+        related_name="items",
+        verbose_name="Корзина",
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="cart_items",
+        verbose_name="Товар",
+    )
+    count = models.PositiveIntegerField(
+        "Количество",
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
+    is_deleted = models.BooleanField("Удалена", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Товар в корзине"
+        verbose_name_plural = "Товары в корзине"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cart", "product"],
+                condition=models.Q(is_deleted=False),
+                name="unique_active_product_per_cart",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.product} × {self.count}"
+
+    @property
+    def price(self):
+        return self.product.price
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])

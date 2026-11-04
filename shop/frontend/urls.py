@@ -24,4 +24,5 @@ urlpatterns = [
     path("sign-up/", TemplateView.as_view(template_name="frontend/signUp.html")),
     path("api/product/<int:id>/", views.product_api, name="product_api"),
     path("api/product/<int:id>/reviews/", views.product_reviews_api, name="product_reviews_api"),
+    path("api/basket/", views.basket_api, name="basket_api"),
 ]
