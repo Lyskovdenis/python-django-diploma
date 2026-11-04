@@ -1,13 +1,29 @@
+import json
+
 from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth import login, logout
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
+
 from catalog.forms import ReviewForm
-from catalog.models import Cart, CartItem, Category, Product, Review
-import json
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_GET, require_POST
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from catalog.models import (
+    Cart,
+    CartItem,
+    Category,
+    Order,
+    OrderItem,
+    Product,
+    Review,
+)
 
 
 def catalog(request, id=None):
@@ -323,3 +339,224 @@ def basket_api(request):
         item.save(update_fields=["count"])
 
     return JsonResponse(serialize_basket(cart), safe=False)
+
+
+def serialize_order_product(item):
+    return {
+        "id": item.product.id,
+        "title": item.product.name,
+        "description": item.product.description,
+        "price": float(item.price),
+        "count": item.count,
+        "images": [
+            {
+                "src": item.product.image_url,
+                "alt": item.product.name,
+            }
+        ],
+    }
+
+
+def serialize_order(order):
+    return {
+        "id": order.id,
+        "createdAt": order.created_at.strftime("%d.%m.%Y %H:%M"),
+        "fullName": order.full_name,
+        "phone": order.phone,
+        "email": order.email,
+        "deliveryType": order.delivery_type,
+        "city": order.city,
+        "address": order.address,
+        "paymentType": order.payment_type,
+        "status": order.status,
+        "totalCost": float(order.total_cost),
+        "products": [
+            serialize_order_product(item)
+            for item in order.items.filter(is_deleted=False).select_related("product")
+        ],
+    }
+
+
+@login_required
+@require_POST
+def create_order_api(request):
+    cart = get_cart(request)
+    cart_items = cart.items.filter(is_deleted=False).select_related("product")
+
+    if not cart_items:
+        return JsonResponse(
+            {"error": "Корзина пуста."},
+            status=400,
+        )
+
+    order = Order.objects.create(user=request.user)
+
+    for cart_item in cart_items:
+        OrderItem.objects.create(
+            order=order,
+            product=cart_item.product,
+            price=cart_item.product.price,
+            count=cart_item.count,
+        )
+
+    order.recalculate_total()
+    cart.items.update(is_deleted=True, deleted_at=timezone.now())
+
+    return JsonResponse(
+        {"orderId": order.id},
+        status=201,
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def order_api(request, id):
+    order = get_object_or_404(
+        Order.active,
+        id=id,
+        user=request.user,
+    )
+
+    if request.method == "GET":
+        return JsonResponse(serialize_order(order))
+
+    return confirm_order_data(request, order)
+
+
+def confirm_order_data(request, order):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    full_name = str(payload.get("fullName", "")).strip()
+    phone = str(payload.get("phone", "")).strip()
+    email = str(payload.get("email", "")).strip()
+    delivery_type = payload.get("deliveryType")
+    city = str(payload.get("city", "")).strip()
+    address = str(payload.get("address", "")).strip()
+    payment_type = payload.get("paymentType")
+
+    errors = {}
+
+    if len(full_name) < 3:
+        errors["fullName"] = "Укажите ФИО."
+
+    if not phone:
+        errors["phone"] = "Укажите телефон."
+
+    if "@" not in email or "." not in email:
+        errors["email"] = "Укажите корректный e-mail."
+
+    if delivery_type not in ["ordinary", "express"]:
+        errors["deliveryType"] = "Выберите способ доставки."
+
+    if not city:
+        errors["city"] = "Укажите город."
+
+    if not address:
+        errors["address"] = "Укажите адрес доставки."
+
+    if payment_type not in ["online", "someone"]:
+        errors["paymentType"] = "Выберите способ оплаты."
+
+    if errors:
+        return JsonResponse(
+            {"errors": errors},
+            status=400,
+        )
+
+    order.full_name = full_name
+    order.phone = phone
+    order.email = email
+    order.delivery_type = delivery_type
+    order.city = city
+    order.address = address
+    order.payment_type = payment_type
+    order.status = Order.STATUS_PAID
+    order.save()
+
+    return JsonResponse(
+        {"orderId": order.id},
+        status=200,
+    )
+
+
+@login_required
+@require_POST
+def sign_out_api(request):
+    logout(request)
+
+    return JsonResponse({"detail": "Вы вышли из аккаунта."})
+
+
+@require_POST
+def sign_up_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    name = str(payload.get("name", "")).strip()
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", "")).strip()
+
+    errors = {}
+
+    if len(name) < 2:
+        errors["name"] = "Укажите имя."
+
+    if len(username) < 3:
+        errors["username"] = "Логин должен содержать минимум 3 символа."
+
+    if len(password) < 6:
+        errors["password"] = "Пароль должен содержать минимум 6 символов."
+
+    if errors:
+        return JsonResponse(
+            {"errors": errors},
+            status=400,
+        )
+
+    if User.objects.filter(username=username).exists():
+        return JsonResponse(
+            {"errors": {"username": "Такой логин уже занят."}},
+            status=400,
+        )
+
+    user = User.objects.create_user(
+        username=username,
+        password=password,
+        first_name=name,
+    )
+
+    login(request, user)
+
+    return JsonResponse(
+        {"detail": "Регистрация выполнена."},
+        status=201,
+    )
+
+
+@login_required
+@require_POST
+def payment_api(request, id):
+    order = get_object_or_404(
+        Order.active,
+        id=id,
+        user=request.user,
+    )
+
+    order.status = Order.STATUS_PAID
+    order.save(update_fields=["status"])
+
+    return JsonResponse(
+        {"detail": "Оплата выполнена."},
+        status=200,
+    )

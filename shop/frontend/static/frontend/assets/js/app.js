@@ -121,7 +121,7 @@ createApp({
                 })
         },
 		signOut() {
-			this.postData('/api/sign-out').finally(() => {
+			this.postData('/api/sign-out/').finally(() => {
 				location.assign(`/`)
 			})
 		},

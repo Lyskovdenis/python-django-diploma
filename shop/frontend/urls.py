@@ -25,4 +25,9 @@ urlpatterns = [
     path("api/product/<int:id>/", views.product_api, name="product_api"),
     path("api/product/<int:id>/reviews/", views.product_reviews_api, name="product_reviews_api"),
     path("api/basket/", views.basket_api, name="basket_api"),
+    path("api/orders/", views.create_order_api, name="create_order_api"),
+    path("api/order/<int:id>/", views.order_api, name="order_api"),
+    path("api/sign-out/", views.sign_out_api, name="sign_out_api"),
+    path("api/sign-up/", views.sign_up_api, name="sign_up_api"),
+    path("api/payment/<int:id>/", views.payment_api, name="payment_api"),
 ]

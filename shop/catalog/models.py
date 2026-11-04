@@ -264,3 +264,119 @@ class CartItem(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class Order(models.Model):
+    STATUS_NEW = "new"
+    STATUS_PAID = "paid"
+    STATUS_CANCELED = "canceled"
+
+    STATUS_CHOICES = [
+        (STATUS_NEW, "Новый"),
+        (STATUS_PAID, "Оплачен"),
+        (STATUS_CANCELED, "Отменён"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="orders",
+        verbose_name="Пользователь",
+    )
+    full_name = models.CharField("ФИО", max_length=200)
+    phone = models.CharField("Телефон", max_length=32)
+    email = models.EmailField("E-mail")
+    delivery_type = models.CharField(
+        "Тип доставки",
+        max_length=20,
+        choices=[
+            ("ordinary", "Обычная доставка"),
+            ("express", "Экспресс доставка"),
+        ],
+    )
+    city = models.CharField("Город", max_length=100)
+    address = models.TextField("Адрес")
+    payment_type = models.CharField(
+        "Способ оплаты",
+        max_length=20,
+        choices=[
+            ("online", "Онлайн картой"),
+            ("someone", "Онлайн со случайного чужого счёта"),
+        ],
+    )
+    total_cost = models.DecimalField(
+        "Итоговая стоимость",
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+    )
+    status = models.CharField(
+        "Статус",
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_NEW,
+    )
+    is_deleted = models.BooleanField("Удалён", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Заказ"
+        verbose_name_plural = "Заказы"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Заказ №{self.id} — {self.user}"
+
+    def recalculate_total(self):
+        self.total_cost = sum(
+            item.price * item.count for item in self.items.filter(is_deleted=False)
+        )
+        self.save(update_fields=["total_cost"])
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+        self.items.update(is_deleted=True, deleted_at=self.deleted_at)
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(
+        Order,
+        on_delete=models.CASCADE,
+        related_name="items",
+        verbose_name="Заказ",
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        related_name="order_items",
+        verbose_name="Товар",
+    )
+    price = models.DecimalField(
+        "Цена на момент заказа",
+        max_digits=10,
+        decimal_places=2,
+    )
+    count = models.PositiveIntegerField("Количество")
+    is_deleted = models.BooleanField("Удалена", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Товар в заказе"
+        verbose_name_plural = "Товары в заказах"
+
+    def __str__(self):
+        return f"{self.product} × {self.count}"
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
