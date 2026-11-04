@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.templatetags.static import static
+from django.conf import settings
 
 
 class ActiveManager(models.Manager):
@@ -120,6 +121,56 @@ class Product(models.Model):
             return static(f"frontend/assets/img/demo/{filename}")
 
         return static("frontend/assets/img/no-image.png")
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class Review(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="reviews",
+        verbose_name="Товар",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reviews",
+        verbose_name="Пользователь",
+    )
+    rating = models.PositiveSmallIntegerField(
+        "Оценка",
+        validators=[MinValueValidator(1)],
+    )
+    text = models.TextField("Текст отзыва")
+    is_deleted = models.BooleanField("Удалён", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Отзыв"
+        verbose_name_plural = "Отзывы"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "user"],
+                condition=models.Q(is_deleted=False),
+                name="unique_active_review_per_product",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user} — {self.product}: {self.rating}/5"
+
+    def clean(self):
+        if not 1 <= self.rating <= 5:
+            raise ValidationError("Оценка должна быть от 1 до 5.")
 
     def delete(self, using=None, keep_parents=False):
         self.is_deleted = True
