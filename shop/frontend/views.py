@@ -3,10 +3,11 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from catalog.forms import ReviewForm
-from catalog.models import Category, Product, Review
+from catalog.models import Cart, CartItem, Category, Product, Review
 import json
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 
 def catalog(request, id=None):
@@ -205,3 +206,120 @@ def product_reviews_api(request, id):
         status=201,
         safe=False,
     )
+
+
+def get_cart(request):
+    if request.user.is_authenticated:
+        cart, _ = Cart.objects.get_or_create(user=request.user)
+        return cart
+
+    if not request.session.session_key:
+        request.session.create()
+
+    cart, _ = Cart.objects.get_or_create(
+        session_key=request.session.session_key,
+        user=None,
+    )
+    return cart
+
+
+def serialize_cart_item(item):
+    return {
+        "id": item.product.id,
+        "title": item.product.name,
+        "price": str(item.price),
+        "count": item.count,
+        "images": [
+            {
+                "src": item.product.image_url,
+                "alt": item.product.name,
+            }
+        ],
+    }
+
+
+def serialize_basket(cart):
+    items = cart.items.filter(is_deleted=False).select_related("product")
+    return [serialize_cart_item(item) for item in items]
+
+
+@require_http_methods(["GET", "POST", "DELETE"])
+def basket_api(request):
+    cart = get_cart(request)
+
+    if request.method == "GET":
+        return JsonResponse(serialize_basket(cart), safe=False)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    try:
+        product_id = int(payload.get("id"))
+        count = int(payload.get("count", 1))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"error": "Некорректный идентификатор товара или количество."},
+            status=400,
+        )
+
+    product = Product.active.filter(id=product_id).first()
+
+    if not product:
+        return JsonResponse(
+            {"error": "Товар не найден."},
+            status=404,
+        )
+
+    if count < 1:
+        return JsonResponse(
+            {"error": "Количество должно быть не меньше 1."},
+            status=400,
+        )
+
+    if request.method == "POST":
+        item = cart.items.filter(
+            product=product,
+            is_deleted=False,
+        ).first()
+
+        if item:
+            item.count += count
+            item.is_deleted = False
+            item.deleted_at = None
+            item.save(update_fields=["count", "is_deleted", "deleted_at"])
+        else:
+            CartItem.objects.create(
+                cart=cart,
+                product=product,
+                count=count,
+            )
+
+        return JsonResponse(
+            serialize_basket(cart),
+            status=201,
+            safe=False,
+        )
+
+    item = cart.items.filter(
+        product_id=product_id,
+        is_deleted=False,
+    ).first()
+
+    if not item:
+        return JsonResponse(
+            {"error": "Товар отсутствует в корзине."},
+            status=404,
+        )
+
+    if count >= item.count:
+        item.delete()
+    else:
+        item.count -= count
+        item.save(update_fields=["count"])
+
+    return JsonResponse(serialize_basket(cart), safe=False)
