@@ -624,20 +624,34 @@ def order_page(request, order_id):
 def categories_api(request):
     categories = Category.active.filter(parent__isnull=True)
 
-    cards = []
+    data = []
 
     for category in categories:
-        cards.append({
+        subcategories = category.children.filter(is_deleted=False)
+
+        subcategories_data = []
+
+        for subcategory in subcategories:
+            subcategories_data.append({
+                "id": subcategory.id,
+                "title": subcategory.name,
+                "image": {
+                    "src": "",
+                    "alt": subcategory.name
+                }
+            })
+
+        data.append({
             "id": category.id,
             "title": category.name,
             "image": {
                 "src": "",
-                "alt": category.name,
+                "alt": category.name
             },
-            "subcategories": [],
+            "subcategories": subcategories_data
         })
 
-    return JsonResponse(cards, safe=False)
+    return JsonResponse(data, safe=False)
 
 
 def serialize_banner(banner):
