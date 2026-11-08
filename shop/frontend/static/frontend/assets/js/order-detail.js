@@ -23,23 +23,29 @@ var mix = {
 				})
 		},
 		confirmOrder() {
-			if (this.orderId !== null) {
-				this.postData(`/api/order/${this.orderId}/`, { ...this })
-					.then(({ data: { orderId } }) => {
-						alert('Заказ подтвержден')
-						location.replace(`/payment/${orderId}/`)
-					})
-					.catch(() => {
-						console.warn('Ошибка при подтверждения заказа')
-					})
-			}
-		},
+    if (this.orderId === null) return
+
+    this.postData(`/api/order/${this.orderId}/`, {
+        fullName: this.fullName,
+        phone: this.phone,
+        email: this.email,
+        deliveryType: this.deliveryType,
+        city: this.city,
+        address: this.address,
+        paymentType: this.paymentType,
+    }).then(({ data }) => {
+        alert('Заказ подтвержден')
+        location.assign(`/payment/${data.orderId}/`)
+    }).catch(() => {
+        console.warn('Ошибка при подтверждении заказа')
+    })
+},
 		auth() {
 			const username = document.querySelector('#username').value
 			const password = document.querySelector('#password').value
-			this.postData('/api/sign-in', JSON.stringify({ username, password }))
+			this.postData('/api/sign-in/', JSON.stringify({ username, password }))
 				.then(({ data, status }) => {
-					location.assign(`/orders/${this.orderId}`)
+					location.assign(`/order-detail/${this.orderId}/`)
 				})
 				.catch(() => {
 					alert('Ошибка авторизации')
@@ -47,8 +53,8 @@ var mix = {
 		}
 	},
 	mounted() {
-		if(location.pathname.startsWith('/orders/')) {
-			const orderId = location.pathname.replace('/orders/', '').replace('/', '')
+		if (location.pathname.startsWith('/order-detail/')) {
+    const orderId = location.pathname.replace('/order-detail/', '').replace('/', '')
 			this.orderId = orderId.length ? Number(orderId) : null
 			this.getOrder(this.orderId);
 		}

@@ -1,8 +1,7 @@
 import json
 
 from django.contrib import messages
-from django.contrib.auth import logout
-from django.contrib.auth import login, logout
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -16,6 +15,7 @@ from django.views.decorators.http import (
 
 from catalog.forms import ReviewForm
 from catalog.models import (
+    Banner,
     Cart,
     CartItem,
     Category,
@@ -23,6 +23,7 @@ from catalog.models import (
     OrderItem,
     Product,
     Review,
+    UserProfile,
 )
 
 
@@ -558,5 +559,300 @@ def payment_api(request, id):
 
     return JsonResponse(
         {"detail": "Оплата выполнена."},
+        status=200,
+    )
+
+
+def serialize_order_short(order):
+    return {
+        "id": order.id,
+        "createdAt": order.created_at.strftime("%d.%m.%Y %H:%M"),
+        "status": order.status,
+        "deliveryType": order.delivery_type,
+        "paymentType": order.payment_type,
+        "totalCost": float(order.total_cost),
+        "products": [
+            {
+                "id": item.product.id,
+                "title": item.product.name,
+                "price": float(item.price),
+                "count": item.count,
+                "images": [
+                    {
+                        "src": item.product.image_url,
+                        "alt": item.product.name,
+                    }
+                ],
+            }
+            for item in order.items.filter(is_deleted=False).select_related("product")
+        ],
+    }
+
+
+@login_required
+@require_GET
+def orders_api(request):
+    orders = (
+        Order.active
+        .filter(user=request.user)
+        .prefetch_related("items__product")
+        .order_by("-created_at")
+    )
+
+    return JsonResponse(
+        [serialize_order_short(order) for order in orders],
+        safe=False,
+    )
+
+
+@login_required
+def order_page(request, order_id):
+    order = get_object_or_404(
+        Order.active,
+        id=order_id,
+        user=request.user,
+    )
+
+    context = {
+        "order": order,
+    }
+
+    return render(request, "frontend/order.html", context)
+
+
+@require_GET
+def categories_api(request):
+    categories = Category.active.filter(parent__isnull=True)
+
+    cards = []
+
+    for category in categories:
+        cards.append({
+            "id": category.id,
+            "title": category.name,
+            "image": {
+                "src": "",
+                "alt": category.name,
+            },
+            "subcategories": [],
+        })
+
+    return JsonResponse(cards, safe=False)
+
+
+def serialize_banner(banner):
+    return {
+        "id": banner.id,
+        "title": banner.title,
+        "description": banner.description,
+        "price": str(banner.price) if banner.price is not None else "",
+        "images": [
+            {
+                "src": banner.image_url,
+                "alt": banner.title,
+            }
+        ],
+        "link": banner.link,
+    }
+
+
+@require_GET
+def banners_api(request):
+    banners = Banner.active.all()
+
+    return JsonResponse(
+        [serialize_banner(banner) for banner in banners],
+        safe=False,
+    )
+
+
+def serialize_product_card(product):
+    return {
+        "id": product.id,
+        "title": product.name,
+        "price": str(product.price),
+        "description": product.description,
+        "images": [
+            {
+                "src": product.image_url,
+                "alt": product.name,
+            }
+        ],
+    }
+
+
+@require_GET
+def popular_products_api(request):
+    products = Product.active.filter(is_popular=True)[:8]
+
+    return JsonResponse(
+        [serialize_product_card(product) for product in products],
+        safe=False,
+    )
+
+
+@require_GET
+def limited_products_api(request):
+    products = Product.active.filter(is_limited=True)[:8]
+
+    return JsonResponse(
+        [serialize_product_card(product) for product in products],
+        safe=False,
+    )
+
+
+def serialize_profile(user):
+    profile = getattr(user, "userprofile", None)
+
+    return {
+        "pk": user.pk,
+        "username": user.username,
+        "fullName": user.get_full_name(),
+        "email": user.email,
+        "phone": profile.phone if profile else "",
+        "avatar": {
+            "src": profile.avatar_url if profile else "",
+            "alt": user.username,
+        },
+    }
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile_api(request):
+    if request.method == "GET":
+        return JsonResponse(serialize_profile(request.user))
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    user = request.user
+
+    full_name = str(payload.get("fullName", "")).strip()
+    phone = str(payload.get("phone", "")).strip()
+    email = str(payload.get("email", "")).strip()
+
+    errors = {}
+
+    if len(full_name) < 2:
+        errors["fullName"] = "Укажите ФИО."
+
+    if not phone:
+        errors["phone"] = "Укажите телефон."
+
+    if "@" not in email or "." not in email:
+        errors["email"] = "Укажите корректный e-mail."
+
+    if errors:
+        return JsonResponse({"errors": errors}, status=400)
+
+    name_parts = full_name.split(" ", 1)
+    user.first_name = name_parts[0]
+    user.last_name = name_parts[1] if len(name_parts) > 1 else ""
+    user.email = email
+    user.save()
+
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    profile.phone = phone
+    profile.save()
+
+    return JsonResponse(serialize_profile(user))
+
+
+@login_required
+@require_POST
+def profile_avatar_api(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+
+    avatar = request.FILES.get("avatar")
+
+    if not avatar:
+        return JsonResponse(
+            {"error": "Выберите файл аватара."},
+            status=400,
+        )
+
+    profile.avatar = avatar
+    profile.save()
+
+    return JsonResponse(serialize_profile(request.user))
+
+
+@login_required
+@require_POST
+def profile_password_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    current_password = str(payload.get("currentPassword", ""))
+    new_password = str(payload.get("newPassword", ""))
+
+    errors = {}
+
+    if not request.user.check_password(current_password):
+        errors["currentPassword"] = "Текущий пароль указан неверно."
+
+    if len(new_password) < 6:
+        errors["newPassword"] = "Пароль должен содержать минимум 6 символов."
+
+    if errors:
+        return JsonResponse({"errors": errors}, status=400)
+
+    request.user.set_password(new_password)
+    request.user.save()
+
+    return JsonResponse({"detail": "Пароль успешно изменён."})
+
+
+@require_POST
+def sign_in_api(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Некорректный формат запроса."},
+            status=400,
+        )
+
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", ""))
+
+    errors = {}
+
+    if not username:
+        errors["username"] = "Укажите логин."
+
+    if not password:
+        errors["password"] = "Укажите пароль."
+
+    if errors:
+        return JsonResponse({"errors": errors}, status=400)
+
+    user = authenticate(
+        request,
+        username=username,
+        password=password,
+    )
+
+    if user is None:
+        return JsonResponse(
+            {"errors": {"password": "Неверный логин или пароль."}},
+            status=400,
+        )
+
+    login(request, user)
+
+    return JsonResponse(
+        {"detail": "Вы вошли в аккаунт."},
         status=200,
     )

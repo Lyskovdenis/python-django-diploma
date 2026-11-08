@@ -3,6 +3,8 @@ from django.utils import timezone
 
 from .models import Category, Product, Review
 from .models import Cart, CartItem
+from .models import Banner
+from .models import UserProfile
 
 
 @admin.action(description="Soft delete выбранных товаров")
@@ -82,3 +84,16 @@ class CartItemAdmin(admin.ModelAdmin):
     list_display = ("id", "cart", "product", "count", "is_deleted")
     list_filter = ("is_deleted",)
     search_fields = ("product__name", "cart__user__username")
+
+
+@admin.register(Banner)
+class BannerAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "link", "is_deleted")
+    list_filter = ("is_deleted",)
+    search_fields = ("title",)
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "phone")
+    search_fields = ("user__username", "user__email", "phone")

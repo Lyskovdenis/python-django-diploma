@@ -95,12 +95,105 @@
                   </div>
                 </div>
                 <div class="Cart-total">
-                  <div class="Cart-block Cart-block_total">
-                    <strong class="Cart-title">Итого:<span class="Cart-price">${totalCost}$$</span>
-                    </strong>
-                  </div>
-                  <div class="Cart-block"><a class="btn btn_primary btn_lg" :href="`/payment/${orderId}/`">Оплатить</a>
-                  </div>
+    <div class="Cart-block Cart-block_total">
+        <strong class="Cart-title">Итого:<span class="Cart-price">${totalCost}$$</span>
+        </strong>
+    </div>
+
+    <div class="Order-form">
+        <div class="form-group">
+            <label class="form-label">
+                ФИО
+                <input
+                    class="form-input"
+                    type="text"
+                    v-model="fullName"
+                    placeholder="Иванов Иван Иванович"
+                >
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                Телефон
+                <input
+                    class="form-input"
+                    type="text"
+                    v-model="phone"
+                    placeholder="+7 999 000-00-00"
+                >
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                E-mail
+                <input
+                    class="form-input"
+                    type="text"
+                    v-model="email"
+                    placeholder="example@mail.ru"
+                >
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                Тип доставки
+                <select class="form-select" v-model="deliveryType">
+                    <option :value="null">Выберите доставку</option>
+                    <option value="ordinary">Обычная доставка</option>
+                    <option value="express">Экспресс-доставка</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                Город
+                <input
+                    class="form-input"
+                    type="text"
+                    v-model="city"
+                    placeholder="Москва"
+                >
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                Адрес
+                <input
+                    class="form-input"
+                    type="text"
+                    v-model="address"
+                    placeholder="ул. Ленина, 1"
+                >
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                Оплата
+                <select class="form-select" v-model="paymentType">
+                    <option :value="null">Выберите оплату</option>
+                    <option value="online">Онлайн-оплата</option>
+                    <option value="someone">Оплата при получении</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="Cart-block">
+            <button
+                class="btn btn_primary btn_lg"
+                type="button"
+                @click="confirmOrder"
+            >
+                Подтвердить заказ
+            </button>
+        </div>
+    </div>
+</div>
                 </div>
               </div>
             </div>

@@ -1,22 +1,22 @@
 var mix = {
-	methods: {
-		getHistoryOrder() {
-			this.getData("/api/orders/")
-				.then(data => {
-					console.log(data)
-					this.orders = data
-				}).catch(() => {
-				this.orders = []
-				console.warn('Ошибка при получении списка заказов')
-			})
-		}
-	},
-	mounted() {
-		this.getHistoryOrder();
-	},
-	data() {
-		return {
-			orders: [],
-		}
-	}
+   methods: {
+      getOrders() {
+         this.getData('/api/orders/')
+            .then((data) => {
+               this.orders = data
+            })
+            .catch(() => {
+               console.warn('Ошибка получения истории заказов')
+               this.orders = []
+            })
+      },
+   },
+   mounted() {
+      this.getOrders()
+   },
+   data() {
+      return {
+         orders: [],
+      }
+   },
 }

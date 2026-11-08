@@ -1,7 +1,7 @@
 var mix = {
     methods: {
         getProfile() {
-            this.getData(`/api/profile`).then(data => {
+            this.getData('/api/profile/').then(data => {
                 this.fullName = data.fullName
                 this.avatar = data.avatar
                 this.phone = data.phone
@@ -10,28 +10,27 @@ var mix = {
                 console.warn('Ошибка при получении профиля')
             })
         },
-        changeProfile () {
-            if(!this.fullName.trim().length || !this.phone.trim().length || !this.email.trim().length) {
+        changeProfile() {
+            if (!this.fullName.trim().length || !this.phone.trim().length || !this.email.trim().length) {
                 alert('В форме присутствуют незаполненные поля')
                 return
             }
 
-            this.postData('/api/profile', {
+            this.postData('/api/profile/', {
                 fullName: this.fullName,
-                avatar: this.avatar,
                 phone: this.phone,
                 email: this.email
-            }).then(({data}) => {
+            }).then(({ data }) => {
                 this.fullName = data.fullName
                 this.avatar = data.avatar
                 this.phone = data.phone
                 this.email = data.email
-               alert('Успешно сохранено')
+                alert('Успешно сохранено')
             }).catch(() => {
                 console.warn('Ошибка при обновлении профиля')
             })
         },
-        changePassword () {
+        changePassword() {
             if (
                 !this.passwordCurrent.trim().length ||
                 !this.password.trim().length ||
@@ -41,53 +40,60 @@ var mix = {
                 alert('В форме присутствуют незаполненные поля или пароли не совпадают')
                 return
             }
-            console.log({ currentPassword: this.passwordCurrent, newPassword: this.password })
-            this.postData('/api/profile/password', { currentPassword: this.passwordCurrent, newPassword: this.password })
-              .then(({data}) => {
-                   alert('Успешно сохранено')
-                    this.passwordCurrent = ''
-                    this.password = ''
-                    this.passwordReply = ''
-                }).catch(() => {
-                    console.warn('Ошибка при сохранении пароля')
-                })
+
+            this.postData('/api/profile/password/', {
+                currentPassword: this.passwordCurrent,
+                newPassword: this.password
+            }).then(() => {
+                alert('Успешно сохранено')
+                this.passwordCurrent = ''
+                this.password = ''
+                this.passwordReply = ''
+            }).catch(() => {
+                console.warn('Ошибка при сохранении пароля')
+            })
         },
-        setAvatar (event) {
+        setAvatar(event) {
             const target = event.target
             const file = target.files[0]
+
             if (!file) return
 
             const formData = new FormData()
             formData.append('avatar', file)
 
-            this.postData('/api/profile/avatar', formData, {'Content-Type': 'multipart/form-data'})
-            .then(() => {
+            this.postData('/api/profile/avatar/', formData, {
+                'Content-Type': 'multipart/form-data'
+            }).then(() => {
                 this.getProfile()
             }).catch(() => {
-                 console.warn('Ошибка при обновлении изображения')
+                console.warn('Ошибка при обновлении изображения')
             })
         },
         getCookie(name) {
-            let cookieValue = null;
+            let cookieValue = null
+
             if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
+                const cookies = document.cookie.split(';')
+
                 for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    // Does this cookie string begin with the name we want?
+                    const cookie = cookies[i].trim()
+
                     if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1))
+                        break
                     }
                 }
             }
-            return cookieValue;
+
+            return cookieValue
         },
         clearAvatar() {
             this.avatar = null
         }
     },
     created() {
-        this.getProfile();
+        this.getProfile()
     },
     data() {
         return {

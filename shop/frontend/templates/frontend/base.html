@@ -30,7 +30,8 @@
   <script defer src="{% static 'frontend/assets/js/scripts.js' %}"></script>
 </head>
 <body class="Site" id="site">
-  <header class="Header">
+  <div id="app">
+<header class="Header">
     <div class="ControlPanel">
       <div class="wrap">
         <div class="row ControlPanel-row">
@@ -235,6 +236,7 @@
       </div>
     </div>
   </footer>
+</div>
 
   {% block mixins %}{% endblock %}
 </body>

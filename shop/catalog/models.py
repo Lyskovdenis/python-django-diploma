@@ -380,3 +380,87 @@ class OrderItem(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class Banner(models.Model):
+    title = models.CharField("Заголовок", max_length=200)
+    description = models.TextField("Описание", blank=True)
+    price = models.DecimalField(
+        "Цена от",
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    image = models.ImageField(
+        "Изображение",
+        upload_to="banners/",
+        blank=True,
+        null=True,
+    )
+    link = models.CharField(
+        "Ссылка",
+        max_length=200,
+        blank=True,
+        default="/catalog/",
+    )
+    is_deleted = models.BooleanField("Удалён", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Баннер"
+        verbose_name_plural = "Баннеры"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def image_url(self):
+        if self.image and self.image.storage.exists(self.image.name):
+            return self.image.url
+
+        return static("frontend/assets/img/no-image.png")
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="userprofile",
+        verbose_name="Пользователь",
+    )
+    phone = models.CharField(
+        "Телефон",
+        max_length=32,
+        blank=True,
+    )
+    avatar = models.ImageField(
+        "Аватар",
+        upload_to="avatars/",
+        blank=True,
+        null=True,
+    )
+
+    class Meta:
+        verbose_name = "Профиль пользователя"
+        verbose_name_plural = "Профили пользователей"
+
+    def __str__(self):
+        return f"Профиль {self.user}"
+
+    @property
+    def avatar_url(self):
+        if self.avatar and self.avatar.storage.exists(self.avatar.name):
+            return self.avatar.url
+
+        return static("frontend/assets/img/no-image.png")

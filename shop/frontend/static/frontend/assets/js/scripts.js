@@ -212,9 +212,13 @@ var form = function(){
             });
             $select.wrap('<div class="form-selectWrap"></div>');
             $('[data-mask]').each(function(){
-                var $this = $(this);
-                $this.mask($this.data('mask'), {placeholder:'x'});
-            });
+    var $this = $(this);
+    var mask = $this.data('mask');
+
+    if (typeof mask === 'string' && mask.length) {
+        $this.mask(mask, { placeholder: 'x' });
+    }
+});
         }
     };
 };
