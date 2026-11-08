@@ -12,58 +12,62 @@ Django-проект интернет-магазина с каталогом то
 - Axios
 - jQuery
 
-## Запуск проекта
+## Установка и запуск
 
-1. Клонируйте репозиторий:
-
-```bash
-git clone <ссылка на репозиторий>
-cd python_django_diploma-master
-```
-
-2. Создайте и активируйте виртуальное окружение:
+### 1. Клонируйте репозиторий
 
 ```bash
-python -m venv test-venv
+git clone git@gitlab.skillbox.ru:denis_lyskov/python_django_diploma.git
+cd python_django_diploma
 ```
 
-Windows PowerShell:
+### 2. Создайте виртуальное окружение
 
 ```bash
-.\test-venv\Scripts\Activate.ps1
+python3 -m venv venv
 ```
 
-3. Установите зависимости:
+Активируйте его:
+
+```bash
+source venv/bin/activate
+```
+
+### 3. Установите зависимости
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Примените миграции:
+### 4. Примените миграции
 
 ```bash
-python shop/manage.py migrate
+python3 shop/manage.py migrate
 ```
 
-5. Загрузите фикстуры:
+### 5. Загрузите фикстуры
 
 ```bash
-python shop/manage.py loaddata fixtures/*.json
+python3 shop/manage.py loaddata shop/catalog/fixtures/catalog.json
+python3 shop/manage.py loaddata shop/fixtures/users.json
+python3 shop/manage.py loaddata shop/fixtures/reviews.json
 ```
 
-6. Создайте суперпользователя:
+### 6. Создайте суперпользователя
 
 ```bash
-python shop/manage.py createsuperuser
+python3 shop/manage.py createsuperuser
 ```
 
-7. Запустите сервер:
+### 7. Запустите сервер
 
 ```bash
-python shop/manage.py runserver
+python3 shop/manage.py runserver
 ```
 
-8. Откройте сайт:
+### 8. Откройте сайт
+
+Сайт:
 
 http://127.0.0.1:8000/
 
