@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/product/<int:id>/reviews/", views.product_reviews_api, name="product_reviews_api"),
     path("api/basket/", views.basket_api, name="basket_api"),
     path("api/categories/", views.categories_api, name="categories_api"),
+    path("api/tags/", views.tags_api, name="tags_api"),
     path("api/banners/", views.banners_api, name="banners_api"),
     path("api/products/popular/", views.popular_products_api, name="popular_products_api"),
     path("api/products/limited/", views.limited_products_api, name="limited_products_api"),

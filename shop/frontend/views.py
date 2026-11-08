@@ -870,3 +870,7 @@ def sign_in_api(request):
         {"detail": "Вы вошли в аккаунт."},
         status=200,
     )
+
+
+def tags_api(request):
+    return JsonResponse([], safe=False)
