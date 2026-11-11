@@ -510,3 +510,88 @@ class UserProfile(models.Model):
             return self.avatar.url
 
         return static("frontend/assets/img/no-image.png")
+
+class AttributeSoftDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        count = self.filter(is_deleted=False).update(
+            is_deleted=True,
+            deleted_at=timezone.now(),
+        )
+        return count, {self.model._meta.label: count}
+class ActiveAttributeManager(
+    models.Manager.from_queryset(AttributeSoftDeleteQuerySet)
+):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+class AttributeSoftDeleteModel(models.Model):
+    is_deleted = models.BooleanField(
+        "\u0423\u0434\u0430\u043b\u0451\u043d",
+        default=False,
+    )
+    deleted_at = models.DateTimeField(
+        "\u0414\u0430\u0442\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u044f",
+        null=True,
+        blank=True,
+    )
+    objects = AttributeSoftDeleteQuerySet.as_manager()
+    active = ActiveAttributeManager()
+    class Meta:
+        abstract = True
+    def delete(self, using=None, keep_parents=False):
+        manager = type(self).objects
+        if using is not None:
+            manager = manager.using(using)
+        result = manager.filter(pk=self.pk).delete()
+        self.refresh_from_db(using=using)
+        return result
+class ProductAttribute(AttributeSoftDeleteModel):
+    name = models.CharField(
+        "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435",
+        max_length=100,
+        unique=True,
+    )
+    slug = models.SlugField("Slug", max_length=100, unique=True)
+    class Meta:
+        verbose_name = "\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0430"
+        verbose_name_plural = "\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0438"
+        ordering = ["name", "id"]
+    def __str__(self):
+        return self.name
+class ProductAttributeValue(AttributeSoftDeleteModel):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        related_name="attribute_values",
+        verbose_name="\u0422\u043e\u0432\u0430\u0440",
+    )
+    attribute = models.ForeignKey(
+        ProductAttribute,
+        on_delete=models.PROTECT,
+        related_name="values",
+        limit_choices_to={"is_deleted": False},
+        verbose_name="\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0430",
+    )
+    value = models.CharField(
+        "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435",
+        max_length=255,
+    )
+    class Meta:
+        verbose_name = "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0445\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0438"
+        verbose_name_plural = "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u044f \u0445\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a"
+        ordering = ["attribute__name", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "attribute"],
+                condition=models.Q(is_deleted=False),
+                name="unique_active_attribute_per_product",
+            )
+        ]
+    def __str__(self):
+        return f"{self.product}: {self.attribute} = {self.value}"
+    def clean(self):
+        super().clean()
+        self.value = (self.value or "").strip()
+        if not self.value:
+            raise ValidationError({
+                "value": "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u043f\u0443\u0441\u0442\u044b\u043c."
+            })

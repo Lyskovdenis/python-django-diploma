@@ -1,4 +1,6 @@
 from django.contrib import admin
+from catalog.models import ProductAttribute, ProductAttributeValue
+
 from django.utils import timezone
 
 from .models import Category, Product, Review
@@ -110,3 +112,49 @@ class ManufacturerAdmin(admin.ModelAdmin):
         obj.delete()
     def delete_queryset(self, request, queryset):
         queryset.delete()
+
+@admin.register(ProductAttribute)
+class ProductAttributeAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "slug",
+        "is_deleted",
+        "deleted_at",
+    )
+    search_fields = ("name", "slug")
+    list_filter = ("is_deleted",)
+    readonly_fields = ("deleted_at",)
+    actions = ("soft_delete_selected",)
+    def soft_delete_selected(self, request, queryset):
+        count = queryset.filter(is_deleted=False).delete()[0]
+        self.message_user(
+            request,
+            f"Soft-deleted {count} attribute(s).",
+        )
+    soft_delete_selected.short_description = "Soft-delete selected attributes"
+@admin.register(ProductAttributeValue)
+class ProductAttributeValueAdmin(admin.ModelAdmin):
+    list_display = (
+        "product",
+        "attribute",
+        "value",
+        "is_deleted",
+        "deleted_at",
+    )
+    list_filter = ("is_deleted", "attribute")
+    search_fields = (
+        "product__name",
+        "product__slug",
+        "attribute__name",
+        "value",
+    )
+    autocomplete_fields = ("product", "attribute")
+    readonly_fields = ("deleted_at",)
+    actions = ("soft_delete_selected",)
+    def soft_delete_selected(self, request, queryset):
+        count = queryset.filter(is_deleted=False).delete()[0]
+        self.message_user(
+            request,
+            f"Soft-deleted {count} attribute value(s).",
+        )
+    soft_delete_selected.short_description = "Soft-delete selected attribute values"
