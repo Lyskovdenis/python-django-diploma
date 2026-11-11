@@ -23,6 +23,7 @@ from catalog.models import (
     Order,
     OrderItem,
     Product,
+    ProductAttribute,
     Review,
     UserProfile,
 )
@@ -222,6 +223,54 @@ def catalog_api(request):
                 status=400,
             )
         products = products.filter(manufacturer_id=manufacturer_id)
+    attribute_filters = request.GET.getlist("filter[attribute]")
+    for attribute_filter in attribute_filters:
+        if ":" not in attribute_filter:
+            return JsonResponse(
+                {
+                    "error": (
+                        "\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0430 "
+                        "\u0434\u043e\u043b\u0436\u043d\u0430 \u0431\u044b\u0442\u044c "
+                        "\u0432 \u0444\u043e\u0440\u043c\u0430\u0442\u0435 "
+                        "slug:\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435."
+                    )
+                },
+                status=400,
+            )
+        attribute_slug, attribute_value = attribute_filter.split(":", 1)
+        attribute_slug = attribute_slug.strip()
+        attribute_value = attribute_value.strip()
+        if not attribute_slug or not attribute_value:
+            return JsonResponse(
+                {
+                    "error": (
+                        "\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0430 "
+                        "\u0434\u043e\u043b\u0436\u043d\u0430 \u0431\u044b\u0442\u044c "
+                        "\u0432 \u0444\u043e\u0440\u043c\u0430\u0442\u0435 "
+                        "slug:\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435."
+                    )
+                },
+                status=400,
+            )
+        attribute_exists = ProductAttribute.active.filter(
+            slug=attribute_slug,
+        ).exists()
+        if not attribute_exists:
+            return JsonResponse(
+                {
+                    "error": (
+                        "\u0425\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0430 "
+                        "\u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430."
+                    )
+                },
+                status=400,
+            )
+        products = products.filter(
+            attribute_values__attribute__slug=attribute_slug,
+            attribute_values__value=attribute_value,
+            attribute_values__is_deleted=False,
+            attribute_values__attribute__is_deleted=False,
+        )
     name = get_param("filter[name]", "title", default="")
     if name:
         products = products.filter(name__icontains=name)
