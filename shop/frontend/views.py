@@ -198,6 +198,30 @@ def catalog_api(request):
         "max": str(price_bounds["max_price"] or Decimal("0.00")),
     }
 
+    from catalog.models import Manufacturer
+    manufacturers = list(
+        Manufacturer.active.filter(products__in=products)
+        .order_by("name", "id")
+        .values("id", "name")
+        .distinct()
+    )
+    manufacturer_value = get_param("filter[manufacturer]", "manufacturer")
+    if manufacturer_value is not None:
+        try:
+            manufacturer_id = int(manufacturer_value)
+        except (TypeError, ValueError):
+            return JsonResponse(
+                {"error": "\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c."},
+                status=400,
+            )
+        if manufacturer_id < 1 or not Manufacturer.active.filter(
+            pk=manufacturer_id
+        ).exists():
+            return JsonResponse(
+                {"error": "\u041f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u0438\u043b\u0438 \u0443\u0434\u0430\u043b\u0451\u043d."},
+                status=400,
+            )
+        products = products.filter(manufacturer_id=manufacturer_id)
     name = get_param("filter[name]", "title", default="")
     if name:
         products = products.filter(name__icontains=name)
@@ -246,16 +270,10 @@ def catalog_api(request):
         "lastPage": paginator.num_pages,
         "total": paginator.count,
         "priceRange": price_range,
+        "manufacturers": manufacturers,
     })
 
 
-    return JsonResponse({
-        "items": cards,
-        "currentPage": page.number,
-        "lastPage": paginator.num_pages,
-        "total": paginator.count,
-        "priceRange": price_range,
-    })
 
 
 @require_GET

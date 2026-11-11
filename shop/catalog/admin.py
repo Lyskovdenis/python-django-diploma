@@ -40,13 +40,14 @@ class ProductAdmin(admin.ModelAdmin):
         "id",
         "name",
         "category",
+        "manufacturer",
         "price",
         "is_popular",
         "is_limited",
         "is_deleted",
     )
-    list_filter = ("category", "is_popular", "is_limited", "is_deleted")
-    search_fields = ("name", "description")
+    list_filter = ("category", "manufacturer", "is_popular", "is_limited", "is_deleted")
+    search_fields = ("name", "description", "manufacturer__name")
     prepopulated_fields = {"slug": ("name",)}
     actions = [soft_delete_products]
 
@@ -97,3 +98,15 @@ class BannerAdmin(admin.ModelAdmin):
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "phone")
     search_fields = ("user__username", "user__email", "phone")
+from .models import Manufacturer
+@admin.register(Manufacturer)
+class ManufacturerAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "slug", "is_deleted", "deleted_at")
+    list_filter = ("is_deleted",)
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+    readonly_fields = ("is_deleted", "deleted_at")
+    def delete_model(self, request, obj):
+        obj.delete()
+    def delete_queryset(self, request, queryset):
+        queryset.delete()

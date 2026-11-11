@@ -109,6 +109,7 @@ var mix = {
                 category: this.category,
                 limit: 1
             })
+            this.manufacturers = data.manufacturers || []
             await this.initPriceSlider(data.priceRange)
             this.priceReady = true
             await this.getCatalogs(1)
@@ -128,6 +129,7 @@ var mix = {
         return {
             category: null,
             catalogCards: [],
+            manufacturers: [],
             currentPage: 1,
             lastPage: 1,
             selectedSort: null,
@@ -136,6 +138,7 @@ var mix = {
             priceReady: false,
             filter: {
                 name: '',
+                manufacturer: '',
                 minPrice: null,
                 maxPrice: null,
                 freeDelivery: false,

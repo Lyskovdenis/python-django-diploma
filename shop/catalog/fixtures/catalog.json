@@ -1,1 +1,297 @@
-[{"model": "catalog.category", "pk": 1, "fields": {"name": "Электроника", "slug": "elektronika", "parent": null, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 2, "fields": {"name": "Смартфоны", "slug": "smartfony", "parent": 1, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 3, "fields": {"name": "Аксессуары", "slug": "accessories", "parent": null, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 5, "fields": {"name": "Ноутбуки", "slug": "noutbuki", "parent": 1, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 6, "fields": {"name": "Аудио", "slug": "audio", "parent": 1, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 7, "fields": {"name": "Одежда", "slug": "odezhda", "parent": null, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 8, "fields": {"name": "Сумки и рюкзаки", "slug": "sumki-i-ryukzaki", "parent": 3, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.category", "pk": 9, "fields": {"name": "Часы", "slug": "chasy", "parent": 3, "is_deleted": false, "deleted_at": null}}, {"model": "catalog.product", "pk": 101, "fields": {"category": 2, "name": "Смартфон Pro X", "slug": "smartfon-pro-x-fixture", "description": "Современный смартфон с качественной камерой и быстрым процессором.", "price": "79990.00", "image": "products/i.webp", "is_popular": true, "is_limited": false, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-31T08:00:00Z"}}, {"model": "catalog.product", "pk": 102, "fields": {"category": 5, "name": "Ноутбук AirBook 14", "slug": "noutbuk-airbook-14-fixture", "description": "Лёгкий ноутбук для работы и учёбы.", "price": "99990.00", "image": "products/0d1b7a4ce59e411194ac17ba9a062400.jpg", "is_popular": false, "is_limited": true, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-31T08:00:00Z"}}, {"model": "catalog.product", "pk": 8, "fields": {"category": 9, "name": "Часы Minimal Steel", "slug": "chasy-minimal-steel", "description": "Минималистичные наручные часы.", "price": "15990.00", "image": "products/i_2.webp", "is_popular": false, "is_limited": true, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-27T10:22:55.000Z"}}, {"model": "catalog.product", "pk": 7, "fields": {"category": 8, "name": "Рюкзак CityPack", "slug": "ryukzak-citypack", "description": "Городской рюкзак с отделением для ноутбука.", "price": "6990.00", "image": "products/2H7A1948.jpg", "is_popular": true, "is_limited": false, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-27T10:22:54.995Z"}}, {"model": "catalog.product", "pk": 6, "fields": {"category": 7, "name": "Куртка Urban Wind", "slug": "kurtka-urban-wind", "description": "Лёгкая куртка для города.", "price": "12990.00", "image": "products/46203ec3637ae941231f8269a6db9950.jpg", "is_popular": false, "is_limited": true, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-27T10:22:54.991Z"}}, {"model": "catalog.product", "pk": 5, "fields": {"category": 7, "name": "Футболка Classic White", "slug": "futbolka-classic-white", "description": "Базовая футболка из мягкого хлопка.", "price": "1990.00", "image": "products/faa1cb39b3e28c9c8aba2e5dea146cf08a3d11ff_original.jpeg", "is_popular": true, "is_limited": false, "is_deleted": true, "deleted_at": "2026-10-30T21:06:49Z", "created_at": "2026-10-27T10:22:54.986Z"}}, {"model": "catalog.product", "pk": 4, "fields": {"category": 7, "name": "Худи Basic Black", "slug": "hudi-basic-black", "description": "Удобное худи из плотного хлопка.", "price": "4990.00", "image": "products/0ht3tpdnq16o1ggrspsy42mw7on1xp25.jpg", "is_popular": false, "is_limited": false, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-27T10:22:54.981Z"}}, {"model": "catalog.product", "pk": 3, "fields": {"category": 6, "name": "Беспроводные наушники SoundPro", "slug": "naushniki-soundpro", "description": "Наушники с активным шумоподавлением.", "price": "12990.00", "image": "products/i_1.webp", "is_popular": true, "is_limited": false, "is_deleted": false, "deleted_at": null, "created_at": "2026-10-27T10:22:54.976Z"}}, {"model": "catalog.product", "pk": 2, "fields": {"category": 1, "name": "Ноутбук AirBook 14", "slug": "noutbuk-airbook-14", "description": "Лёгкий ноутбук для работы и учёбы.", "price": "99990.00", "image": "products/0d1b7a4ce59e411194ac17ba9a062400_LzeX9Jl.jpg", "is_popular": false, "is_limited": true, "is_deleted": true, "deleted_at": "2026-11-08T13:52:28.249Z", "created_at": "2026-10-27T10:22:54.971Z"}}, {"model": "catalog.product", "pk": 1, "fields": {"category": 1, "name": "Смартфон Pro X", "slug": "smartfon-pro-x", "description": "Флагманский смартфон с мощной камерой и ярким экраном.", "price": "79990.00", "image": "products/i_bI1fQaD.webp", "is_popular": true, "is_limited": false, "is_deleted": true, "deleted_at": "2026-11-08T13:52:28.249Z", "created_at": "2026-10-27T10:22:54.964Z"}}]
+[
+  {
+    "model": "catalog.manufacturer",
+    "pk": 1,
+    "fields": {
+      "name": "Demo Electronics",
+      "slug": "demo-electronics",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.manufacturer",
+    "pk": 2,
+    "fields": {
+      "name": "Demo Wear",
+      "slug": "demo-wear",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.manufacturer",
+    "pk": 3,
+    "fields": {
+      "name": "Demo Accessories",
+      "slug": "demo-accessories",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 1,
+    "fields": {
+      "name": "Электроника",
+      "slug": "elektronika",
+      "parent": null,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 2,
+    "fields": {
+      "name": "Смартфоны",
+      "slug": "smartfony",
+      "parent": 1,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 3,
+    "fields": {
+      "name": "Аксессуары",
+      "slug": "accessories",
+      "parent": null,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 5,
+    "fields": {
+      "name": "Ноутбуки",
+      "slug": "noutbuki",
+      "parent": 1,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 6,
+    "fields": {
+      "name": "Аудио",
+      "slug": "audio",
+      "parent": 1,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 7,
+    "fields": {
+      "name": "Одежда",
+      "slug": "odezhda",
+      "parent": null,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 8,
+    "fields": {
+      "name": "Сумки и рюкзаки",
+      "slug": "sumki-i-ryukzaki",
+      "parent": 3,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.category",
+    "pk": 9,
+    "fields": {
+      "name": "Часы",
+      "slug": "chasy",
+      "parent": 3,
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 101,
+    "fields": {
+      "category": 2,
+      "name": "Смартфон Pro X",
+      "slug": "smartfon-pro-x-fixture",
+      "description": "Современный смартфон с качественной камерой и быстрым процессором.",
+      "price": "79990.00",
+      "image": "products/i.webp",
+      "is_popular": true,
+      "is_limited": false,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-31T08:00:00Z",
+      "manufacturer": 1
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 102,
+    "fields": {
+      "category": 5,
+      "name": "Ноутбук AirBook 14",
+      "slug": "noutbuk-airbook-14-fixture",
+      "description": "Лёгкий ноутбук для работы и учёбы.",
+      "price": "99990.00",
+      "image": "products/0d1b7a4ce59e411194ac17ba9a062400.jpg",
+      "is_popular": false,
+      "is_limited": true,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-31T08:00:00Z",
+      "manufacturer": 1
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 8,
+    "fields": {
+      "category": 9,
+      "name": "Часы Minimal Steel",
+      "slug": "chasy-minimal-steel",
+      "description": "Минималистичные наручные часы.",
+      "price": "15990.00",
+      "image": "products/i_2.webp",
+      "is_popular": false,
+      "is_limited": true,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-27T10:22:55.000Z",
+      "manufacturer": 3
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 7,
+    "fields": {
+      "category": 8,
+      "name": "Рюкзак CityPack",
+      "slug": "ryukzak-citypack",
+      "description": "Городской рюкзак с отделением для ноутбука.",
+      "price": "6990.00",
+      "image": "products/2H7A1948.jpg",
+      "is_popular": true,
+      "is_limited": false,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-27T10:22:54.995Z",
+      "manufacturer": 3
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 6,
+    "fields": {
+      "category": 7,
+      "name": "Куртка Urban Wind",
+      "slug": "kurtka-urban-wind",
+      "description": "Лёгкая куртка для города.",
+      "price": "12990.00",
+      "image": "products/46203ec3637ae941231f8269a6db9950.jpg",
+      "is_popular": false,
+      "is_limited": true,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-27T10:22:54.991Z",
+      "manufacturer": 2
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 5,
+    "fields": {
+      "category": 7,
+      "name": "Футболка Classic White",
+      "slug": "futbolka-classic-white",
+      "description": "Базовая футболка из мягкого хлопка.",
+      "price": "1990.00",
+      "image": "products/faa1cb39b3e28c9c8aba2e5dea146cf08a3d11ff_original.jpeg",
+      "is_popular": true,
+      "is_limited": false,
+      "is_deleted": true,
+      "deleted_at": "2026-10-30T21:06:49Z",
+      "created_at": "2026-10-27T10:22:54.986Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 4,
+    "fields": {
+      "category": 7,
+      "name": "Худи Basic Black",
+      "slug": "hudi-basic-black",
+      "description": "Удобное худи из плотного хлопка.",
+      "price": "4990.00",
+      "image": "products/0ht3tpdnq16o1ggrspsy42mw7on1xp25.jpg",
+      "is_popular": false,
+      "is_limited": false,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-27T10:22:54.981Z",
+      "manufacturer": 2
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 3,
+    "fields": {
+      "category": 6,
+      "name": "Беспроводные наушники SoundPro",
+      "slug": "naushniki-soundpro",
+      "description": "Наушники с активным шумоподавлением.",
+      "price": "12990.00",
+      "image": "products/i_1.webp",
+      "is_popular": true,
+      "is_limited": false,
+      "is_deleted": false,
+      "deleted_at": null,
+      "created_at": "2026-10-27T10:22:54.976Z",
+      "manufacturer": 1
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 2,
+    "fields": {
+      "category": 1,
+      "name": "Ноутбук AirBook 14",
+      "slug": "noutbuk-airbook-14",
+      "description": "Лёгкий ноутбук для работы и учёбы.",
+      "price": "99990.00",
+      "image": "products/0d1b7a4ce59e411194ac17ba9a062400_LzeX9Jl.jpg",
+      "is_popular": false,
+      "is_limited": true,
+      "is_deleted": true,
+      "deleted_at": "2026-11-08T13:52:28.249Z",
+      "created_at": "2026-10-27T10:22:54.971Z"
+    }
+  },
+  {
+    "model": "catalog.product",
+    "pk": 1,
+    "fields": {
+      "category": 1,
+      "name": "Смартфон Pro X",
+      "slug": "smartfon-pro-x",
+      "description": "Флагманский смартфон с мощной камерой и ярким экраном.",
+      "price": "79990.00",
+      "image": "products/i_bI1fQaD.webp",
+      "is_popular": true,
+      "is_limited": false,
+      "is_deleted": true,
+      "deleted_at": "2026-11-08T13:52:28.249Z",
+      "created_at": "2026-10-27T10:22:54.964Z"
+    }
+  }
+]

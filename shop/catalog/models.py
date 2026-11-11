@@ -59,7 +59,53 @@ class Category(models.Model):
         self.products.update(is_deleted=True, deleted_at=self.deleted_at)
 
 
+
+class ManufacturerQuerySet(models.QuerySet):
+    def delete(self):
+        count = self.filter(is_deleted=False).update(
+            is_deleted=True,
+            deleted_at=timezone.now(),
+        )
+        return count, {self.model._meta.label: count}
+class ActiveManufacturerManager(
+    models.Manager.from_queryset(ManufacturerQuerySet)
+):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+class Manufacturer(models.Model):
+    name = models.CharField("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435", max_length=150, unique=True)
+    slug = models.SlugField("Slug", max_length=150, unique=True)
+    is_deleted = models.BooleanField("\u0423\u0434\u0430\u043b\u0451\u043d", default=False)
+    deleted_at = models.DateTimeField(
+        "\u0414\u0430\u0442\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u044f",
+        null=True,
+        blank=True,
+    )
+    objects = ManufacturerQuerySet.as_manager()
+    active = ActiveManufacturerManager()
+    class Meta:
+        verbose_name = "\u041f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c"
+        verbose_name_plural = "\u041f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u0438"
+        ordering = ["name", "id"]
+    def __str__(self):
+        return self.name
+    def delete(self, using=None, keep_parents=False):
+        manager = type(self).objects
+        if using is not None:
+            manager = manager.using(using)
+        result = manager.filter(pk=self.pk).delete()
+        self.refresh_from_db(using=using)
+        return result
 class Product(models.Model):
+    manufacturer = models.ForeignKey(
+        "catalog.Manufacturer",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="products",
+        limit_choices_to={"is_deleted": False},
+        verbose_name="\u041f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c",
+    )
     category = models.ForeignKey(
         Category,
         on_delete=models.CASCADE,
