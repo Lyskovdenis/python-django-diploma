@@ -20,3 +20,7 @@ venv/
 diploma-frontend/build/
 diploma-frontend/diploma_frontend.egg-info/
 diploma-frontend/diploma_frontend.egg-info/
+*.backup-*
+patch_*.py
+distribute_attribute_values.py
+show_attribute_values.py
