@@ -206,6 +206,37 @@ def catalog_api(request):
         .values("id", "name")
         .distinct()
     )
+    attribute_options = []
+    attribute_queryset = (
+        ProductAttribute.active.filter(
+            values__is_deleted=False,
+            values__product__in=products,
+        )
+        .distinct()
+        .order_by("name", "id")
+    )
+
+    for attribute in attribute_queryset:
+        values = list(
+            attribute.values.filter(
+                is_deleted=False,
+                product__in=products,
+            )
+            .values_list("value", flat=True)
+            .distinct()
+            .order_by("value")
+        )
+        for value in values:
+            attribute_options.append(
+                {
+                    "id": f"{attribute.id}:{value}",
+                    "name": attribute.name,
+                    "slug": attribute.slug,
+                    "value": f"{attribute.slug}:{value}",
+                    "label": f"{attribute.name}: {value}",
+                }
+            )
+
     manufacturer_value = get_param("filter[manufacturer]", "manufacturer")
     if manufacturer_value is not None:
         try:
@@ -223,7 +254,11 @@ def catalog_api(request):
                 status=400,
             )
         products = products.filter(manufacturer_id=manufacturer_id)
-    attribute_filters = request.GET.getlist("filter[attribute]")
+    attribute_filters = [
+        value
+        for value in request.GET.getlist("filter[attribute]")
+        if value.strip()
+    ]
     for attribute_filter in attribute_filters:
         if ":" not in attribute_filter:
             return JsonResponse(
@@ -320,6 +355,7 @@ def catalog_api(request):
         "total": paginator.count,
         "priceRange": price_range,
         "manufacturers": manufacturers,
+        "attributes": attribute_options,
     })
 
 

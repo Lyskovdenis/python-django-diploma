@@ -500,7 +500,7 @@
     "deleted_at": null,
     "product": 8,
     "attribute": 1,
-    "value": "Чёрный"
+    "value": "Серебристый"
   }
 },
 {
@@ -511,7 +511,7 @@
     "deleted_at": null,
     "product": 7,
     "attribute": 1,
-    "value": "Чёрный"
+    "value": "Синий"
   }
 },
 {
@@ -533,7 +533,7 @@
     "deleted_at": null,
     "product": 102,
     "attribute": 1,
-    "value": "Чёрный"
+    "value": "Серебристый"
   }
 },
 {
@@ -555,7 +555,7 @@
     "deleted_at": null,
     "product": 3,
     "attribute": 1,
-    "value": "Чёрный"
+    "value": "Белый"
   }
 }
 ]
