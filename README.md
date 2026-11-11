@@ -59,11 +59,31 @@ python3 shop/manage.py loaddata shop/fixtures/reviews.json
 python3 shop/manage.py createsuperuser
 ```
 
-### 7. Запустите сервер
+### 7. Запустите сервер для локальной разработки
+
+Включите DEBUG в том же терминале, в котором запускаете сервер.
+
+Linux / macOS:
 
 ```bash
-python3 shop/manage.py runserver
+DEBUG=True python3 shop/manage.py runserver
 ```
+
+Windows PowerShell, при активированном виртуальном окружении:
+
+```powershell
+$env:DEBUG = "True"
+python shop/manage.py runserver
+```
+
+При DEBUG=True сервер разработки Django автоматически обслуживает
+CSS, JavaScript и изображения из каталогов static установленных приложений.
+Без включения DEBUG при текущей конфигурации оформление сайта может
+не загружаться.
+
+Эти команды предназначены только для локальной разработки.
+На публичном сервере DEBUG должен быть выключен, а раздача статики
+настроена отдельно.
 
 ### 8. Откройте сайт
 
