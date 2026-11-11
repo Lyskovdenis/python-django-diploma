@@ -276,6 +276,20 @@ def catalog_api(request):
 
 
 
+def serialize_review(review):
+    user = review.user
+    full_name = user.get_full_name() if user else ""
+    author = full_name or (user.username if user else "")
+    created_at = review.created_at.strftime("%d.%m.%Y %H:%M")
+    return {
+        "id": review.id,
+        "author": author,
+        "rating": review.rating,
+        "rate": review.rating,
+        "text": review.text,
+        "createdAt": created_at,
+        "date": created_at,
+    }
 @require_GET
 def product_api(request, id):
     product_obj = get_object_or_404(Product.active, id=id)
@@ -293,7 +307,16 @@ def product_api(request, id):
                 "alt": product_obj.name,
             }
         ],
-        "specifications": [],
+        "specifications": [
+            {
+                "name": value.attribute.name,
+                "value": value.value,
+            }
+            for value in product_obj.attribute_values.filter(
+                is_deleted=False,
+                attribute__is_deleted=False,
+            ).select_related("attribute")
+        ],
         "tags": [],
         "reviews": [serialize_review(review) for review in reviews],
     })
