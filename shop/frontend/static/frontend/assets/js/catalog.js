@@ -1,104 +1,143 @@
 var mix = {
     methods: {
-        setTag (id) {
-            this.topTags = this.topTags.map(tag => {
-                return  tag.id === id
-                    ? {
-                        ...tag,
-                        selected: !tag.selected
-                    }
-                    : tag
-            })
-            this.getCatalogs()
+        setTag(id) {
+            this.topTags = this.topTags.map(tag => ({
+                ...tag,
+                selected: tag.id === id ? !tag.selected : tag.selected
+            }))
+            this.getCatalogs(1)
         },
-        setSort (id) {
+        setSort(id) {
             if (this.selectedSort?.id === id) {
-                this.selectedSort.selected =
-                    this.selectedSort.selected === 'dec'
-                        ? 'inc'
-                        : 'dec'
-            } else {
-                if (this.selectedSort) {
-                    this.selectedSort = null
-                }
-                this.selectedSort = this.sortRules.find(sort => sort.id === id)
                 this.selectedSort = {
                     ...this.selectedSort,
-                    selected: 'dec'
+                    selected: this.selectedSort.selected === 'dec' ? 'inc' : 'dec'
                 }
+            } else {
+                const rule = this.sortRules.find(sort => sort.id === id)
+                if (!rule) return
+                this.selectedSort = { ...rule, selected: 'dec' }
             }
-            this.getCatalogs()
+            this.getCatalogs(1)
         },
         getTags() {
-            this.getData('/api/tags', { category: this.category })
-                .then(data => this.topTags = data.map(tag => ({
-                    ...tag,
-                    selected: false
-                })))
+            return this.getData('/api/tags/', { category: this.category })
+                .then(data => {
+                    this.topTags = data.map(tag => ({
+                        ...tag,
+                        selected: false
+                    }))
+                })
                 .catch(() => {
-                        this.topTags = []
-                        console.warn('Ошибка получения тегов')
+                    this.topTags = []
                 })
         },
+        async initPriceSlider(bounds) {
+            const min = Number(bounds.min)
+            const max = Number(bounds.max)
+            if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
+                throw new Error('Invalid price range')
+            }
+            this.filters.price.minValue = min
+            this.filters.price.maxValue = max
+            this.filter.minPrice = min
+            this.filter.maxPrice = max
+            await this.$nextTick()
+            const $ = window.jQuery
+            if (!$ || !$.fn.ionRangeSlider) {
+                throw new Error('Price slider plugin is unavailable')
+            }
+            const sync = data => {
+                this.filter.minPrice = Number(data.from).toFixed(2)
+                this.filter.maxPrice = Number(data.to).toFixed(2)
+                $('.rangePrice').text(
+                    `${this.filter.minPrice} - ${this.filter.maxPrice}`
+                )
+            }
+            const $input = $('[data-catalog-price]')
+            const existing = $input.data('ionRangeSlider')
+            if (existing) existing.destroy()
+            $input.ionRangeSlider({
+                type: 'double',
+                min,
+                max,
+                from: min,
+                to: max,
+                step: 0.01,
+                disable: min === max,
+                onStart: sync,
+                onChange: sync,
+                onUpdate: sync
+            })
+        },
         getCatalogs(page = 1) {
-            const PAGE_LIMIT = 20
-            const tags = this.topTags.filter(tag => !!tag.selected).map(tag => tag.id)
-            const min = document.querySelector('input[name=minPrice]').value
-            const max =  document.querySelector('input[name=maxPrice]').value
-
-            if (min !== 0) {
-                this.filter.minPrice = min
-            }
-            if (max !== 50000) {
-                this.filter.maxPrice = max
-            }
-            this.getData("/api/catalog", {
-                filter: {
-                    ...this.filter,
-                    minPrice: min,
-                    maxPrice: max
-                },
+            if (!this.priceReady) return Promise.resolve()
+            const requestId = ++this.catalogRequestId
+            this.catalogError = ''
+            return this.getData('/api/catalog/', {
+                filter: { ...this.filter },
                 currentPage: page,
                 category: this.category,
-                sort: this.selectedSort ? this.selectedSort.id : null,
-                sortType: this.selectedSort ? this.selectedSort.selected : null,
-                tags,
-                limit: PAGE_LIMIT
+                sort: this.selectedSort?.id || 'date',
+                sortType: this.selectedSort?.selected || 'dec',
+                tags: this.topTags
+                    .filter(tag => tag.selected)
+                    .map(tag => tag.id),
+                limit: 20
             })
                 .then(data => {
+                    if (requestId !== this.catalogRequestId) return
                     this.catalogCards = data.items
                     this.currentPage = data.currentPage
                     this.lastPage = data.lastPage
-
-                }).catch(() => {
-                    console.warn('Ошибка при получении каталога')
+                })
+                .catch(error => {
+                    if (requestId !== this.catalogRequestId) return
+                    this.catalogError = 'Не удалось загрузить каталог.'
+                    console.error(error)
                 })
         }
     },
-    mounted() {
-        this.selectedSort = this.sortRules?.[1]
-            ? { ...this.sortRules?.[1], selected: 'inc' }
-            :  null
-
-        if(location.pathname.startsWith('/catalog/')) {
-            const category = location.pathname.replace('/catalog/', '').replace('/', '')
-            this.category = category.length ? Number(category) : null
+    async mounted() {
+        const match = location.pathname.match(/^\/catalog\/(\d+)\/?$/)
+        this.category = match ? Number(match[1]) : null
+        const rule = this.sortRules.find(sort => sort.id === 'price')
+        this.selectedSort = rule ? { ...rule, selected: 'inc' } : null
+        this.filter.name = new URLSearchParams(location.search).get('filter') || ''
+        try {
+            const data = await this.getData('/api/catalog/', {
+                category: this.category,
+                limit: 1
+            })
+            await this.initPriceSlider(data.priceRange)
+            this.priceReady = true
+            await this.getCatalogs(1)
+        } catch (error) {
+            this.catalogError = 'Не удалось подготовить фильтр цен.'
+            console.error(error)
         }
-
-        this.getCatalogs()
         this.getTags()
+    },
+    beforeUnmount() {
+        const $ = window.jQuery
+        if (!$) return
+        const slider = $('[data-catalog-price]').data('ionRangeSlider')
+        if (slider) slider.destroy()
     },
     data() {
         return {
             category: null,
             catalogCards: [],
-            currentPage: null,
+            currentPage: 1,
             lastPage: 1,
             selectedSort: null,
+            catalogRequestId: 0,
+            catalogError: '',
+            priceReady: false,
             filter: {
                 name: '',
-                minPrice: 0,
-                maxPrice: 50000,
+                minPrice: null,
+                maxPrice: null,
                 freeDelivery: false,
                 available: true
             }

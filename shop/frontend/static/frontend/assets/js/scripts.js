@@ -290,7 +290,7 @@ var range = function(){
     return {
         init: function(){
             var $range = $('.range'),
-                $line = $range.find('.range-line');
+                $line = $range.find('.range-line').not('[data-catalog-price]');
             
             $line.ionRangeSlider({
                 onStart: function(data){

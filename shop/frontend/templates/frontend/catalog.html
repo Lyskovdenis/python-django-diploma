@@ -35,8 +35,9 @@
                 <div class="form-group">
                   <div class="range Section-columnRange">
 
-                    <!-- Получаем данные по фильтру цены -->
+                                       <!-- Фильтр цены -->
                     <input class="range-line"
+                           data-catalog-price="true"
                            id="price"
                            name="price"
                            type="text"
@@ -46,9 +47,13 @@
                            :data-from="filter.minPrice"
                            :data-to="filter.maxPrice"
                     />
-                    <input type="hidden" name="minPrice" v-model="filter.minPrice">
-                    <input type="hidden" name="maxPrice" v-model="filter.maxPrice">
-                    <!-- Получаем данные по фильтру цены -->
+                    <input type="hidden"
+                           name="minPrice"
+                           v-model="filter.minPrice">
+                    <input type="hidden"
+                           name="maxPrice"
+                           v-model="filter.maxPrice">
+                    <!-- Конец фильтра цены -->
                     
                     <div class="range-price">Price:&#32;
                       <div class="rangePrice">
@@ -83,8 +88,9 @@
                 </div>
                 <div class="form-group">
                   <div class="buttons">
-                    <button type="submit"
-                            class="btn btn_square btn_dark btn_narrow" >
+                                                           <button type="submit"
+                            :disabled="!priceReady"
+                            class="btn btn_square btn_dark btn_narrow">
                       Фильтровать
                     </button>
                   </div> <!-- TODO отправка формы фильтрации -->
@@ -134,10 +140,12 @@
 
             </div>
           </div>
+                    <p v-if="catalogError" role="alert">${ catalogError }$</p>
+
           <div class="Cards">
 
             <!-- Получаем товары по фильтрам -->
-            <div v-for="card in catalogCards" class="Card" :key="id">
+            <div v-for="card in catalogCards" class="Card" :key="card.id">
               <a class="Card-picture" :href="`/product/${card.id}/`"><img :src="card.images[0].src" :alt="card.images[0].alt"/></a>
               <div class="Card-content">
                 <strong class="Card-title"><a :href="`/product/${card.id}/`">${ card.title }$</a></strong>

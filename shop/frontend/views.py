@@ -1,5 +1,6 @@
 import json
 
+from django.db.models import Count, Max, Min, Q
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -93,53 +94,168 @@ def add_review(request, id):
 
 
 def catalog_api(request):
-    products = Product.active.all()
+    from decimal import Decimal, InvalidOperation
 
-    category_id = request.GET.get("category")
-    if category_id:
+    from django.core.paginator import Paginator
+    from django.db.models import Count, Max, Min, Q
+
+    if request.method != "GET":
+        response = JsonResponse(
+            {"error": "Разрешён только GET-запрос."},
+            status=405,
+        )
+        response["Allow"] = "GET"
+        return response
+
+    def get_param(*names, default=None):
+        for name in names:
+            value = request.GET.get(name)
+            if value is not None and value.strip() != "":
+                return value.strip()
+        return default
+
+    def parse_price(value, label):
+        if value is None:
+            return None
+
+        try:
+            price = Decimal(value)
+        except InvalidOperation:
+            raise ValueError(f"{label}: укажите корректное число.")
+
+        if not price.is_finite() or price < 0 or price > Decimal("99999999.99"):
+            raise ValueError(
+                f"{label}: допустима цена от 0 до 99999999.99."
+            )
+
+        if price != price.quantize(Decimal("0.01")):
+            raise ValueError(f"{label}: допустимо не более двух знаков после запятой.")
+
+        return price
+
+    try:
+        category_value = get_param("category")
+        category_id = int(category_value) if category_value is not None else None
+
+        if category_id is not None and category_id < 1:
+            raise ValueError("Некорректная категория.")
+
+        min_price = parse_price(
+            get_param("filter[minPrice]", "minPrice"),
+            "Минимальная цена",
+        )
+        max_price = parse_price(
+            get_param("filter[maxPrice]", "maxPrice"),
+            "Максимальная цена",
+        )
+
+        if (
+            min_price is not None
+            and max_price is not None
+            and min_price > max_price
+        ):
+            raise ValueError("Минимальная цена не может быть больше максимальной.")
+
+        current_page = int(get_param("currentPage", default="1"))
+        limit = int(get_param("limit", default="20"))
+
+        if current_page < 1:
+            raise ValueError("Номер страницы должен быть больше нуля.")
+
+        if not 1 <= limit <= 100:
+            raise ValueError("Количество товаров на странице должно быть от 1 до 100.")
+
+    except (ValueError, InvalidOperation) as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    sort = get_param("sort", default="date")
+    sort_type = get_param("sortType", default="dec")
+
+    sort_fields = {
+        "rating": "is_popular",
+        "price": "price",
+        "reviews": "review_count",
+        "date": "created_at",
+    }
+
+    if sort not in sort_fields:
+        return JsonResponse({"error": "Неизвестный способ сортировки."}, status=400)
+
+    if sort_type not in {"inc", "dec"}:
+        return JsonResponse({"error": "Неизвестное направление сортировки."}, status=400)
+
+    products = Product.active.filter(category__is_deleted=False)
+
+    if category_id is not None:
         products = products.filter(category_id=category_id)
 
-    title = request.GET.get("title")
-    if title:
-        products = products.filter(name__icontains=title)
+    price_bounds = products.aggregate(
+        min_price=Min("price"),
+        max_price=Max("price"),
+    )
+    price_range = {
+        "min": str(price_bounds["min_price"] or Decimal("0.00")),
+        "max": str(price_bounds["max_price"] or Decimal("0.00")),
+    }
 
-    min_price = request.GET.get("minPrice")
-    if min_price:
+    name = get_param("filter[name]", "title", default="")
+    if name:
+        products = products.filter(name__icontains=name)
+
+    if min_price is not None:
         products = products.filter(price__gte=min_price)
 
-    max_price = request.GET.get("maxPrice")
-    if max_price:
+    if max_price is not None:
         products = products.filter(price__lte=max_price)
 
-    cards = []
-    for product in products:
-        image = product.image_url
-        cards.append({
+    if sort == "reviews":
+        products = products.annotate(
+            review_count=Count(
+                "reviews",
+                filter=Q(reviews__is_deleted=False),
+            )
+        )
+
+    ordering = sort_fields[sort]
+    if sort_type == "dec":
+        ordering = "-" + ordering
+
+    products = products.order_by(ordering, "id")
+
+    paginator = Paginator(products, limit)
+    page = paginator.get_page(current_page)
+
+    cards = [
+        {
             "id": product.id,
             "title": product.name,
             "price": str(product.price),
             "images": [
                 {
-                    "src": image,
+                    "src": product.image_url,
                     "alt": product.name,
                 }
             ],
-        })
+        }
+        for product in page.object_list
+    ]
 
     return JsonResponse({
         "items": cards,
-        "currentPage": 1,
-        "lastPage": 1,
+        "currentPage": page.number,
+        "lastPage": paginator.num_pages,
+        "total": paginator.count,
+        "priceRange": price_range,
     })
 
 
-def serialize_review(review):
-    return {
-        "author": review.user.get_full_name() or review.user.username,
-        "date": review.created_at.strftime("%d.%m.%Y %H:%M"),
-        "rate": review.rating,
-        "text": review.text,
-    }
+    return JsonResponse({
+        "items": cards,
+        "currentPage": page.number,
+        "lastPage": paginator.num_pages,
+        "total": paginator.count,
+        "priceRange": price_range,
+    })
 
 
 @require_GET
