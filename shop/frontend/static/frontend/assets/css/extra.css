@@ -1915,6 +1915,7 @@ a.Cart-title {
 .CategoriesButton-icon > img {
   width: 26px;
   height: 26px;
+  object-fit: contain;
   background-size: cover;
   background-position: 50%;
   background-repeat: no-repeat;
@@ -4860,6 +4861,10 @@ a.Cart-title {
   background-size: contain;
 }
 .Sort-sortBy_inc:after {
+  transform: none;
+}
+
+.Sort-sortBy_dec:after {
   transform: rotate(180deg);
 }
 

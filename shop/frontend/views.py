@@ -1,11 +1,13 @@
 import json
 
+import re
 from django.db.models import Count, Max, Min, Q
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.templatetags.static import static
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import (
@@ -29,12 +31,33 @@ from catalog.models import (
 )
 
 
+def get_category_tree_ids(category_id):
+    """ID категории и её неудалённых потомков."""
+    category_ids = set(
+        Category.active.filter(pk=category_id)
+        .values_list("pk", flat=True)
+    )
+    current_ids = category_ids.copy()
+
+    while current_ids:
+        child_ids = set(
+            Category.active.filter(parent_id__in=current_ids)
+            .values_list("pk", flat=True)
+        )
+        current_ids = child_ids - category_ids
+        category_ids.update(current_ids)
+
+    return category_ids
+
+
 def catalog(request, id=None):
     categories = Category.active.filter(parent__isnull=True)
 
     if id:
         category = get_object_or_404(Category.active, id=id)
-        products = Product.active.filter(category=category)
+        products = Product.active.filter(
+            category_id__in=get_category_tree_ids(category.pk)
+        )
     else:
         category = None
         products = Product.active.all()
@@ -188,7 +211,9 @@ def catalog_api(request):
     products = Product.active.filter(category__is_deleted=False)
 
     if category_id is not None:
-        products = products.filter(category_id=category_id)
+        products = products.filter(
+            category_id__in=get_category_tree_ids(category_id)
+        )
 
     price_bounds = products.aggregate(
         min_price=Min("price"),
@@ -306,9 +331,9 @@ def catalog_api(request):
             attribute_values__is_deleted=False,
             attribute_values__attribute__is_deleted=False,
         )
-    name = get_param("filter[name]", "title", default="")
+    name = get_param("filter[name]", "title", default="").strip()
     if name:
-        products = products.filter(name__icontains=name)
+        products = products.filter(name__iregex=re.escape(name))
 
     if min_price is not None:
         products = products.filter(price__gte=min_price)
@@ -862,6 +887,31 @@ def order_page(request, order_id):
     return render(request, "frontend/order.html", context)
 
 
+CATEGORY_IMAGE_PATHS = {
+    "электроника": "frontend/assets/img/demo/laptop.jpg",
+    "аксессуары": "frontend/assets/img/demo/watch.webp",
+    "одежда": "frontend/assets/img/demo/hoodie.jpg",
+    "смартфоны": "frontend/assets/img/demo/smartphone.webp",
+    "ноутбуки": "frontend/assets/img/demo/laptop.jpg",
+    "аудио": "frontend/assets/img/demo/headphones.webp",
+    "сумки и рюкзаки": "frontend/assets/img/demo/backpack.jpg",
+    "часы": "frontend/assets/img/demo/watch.webp",
+}
+
+DEFAULT_CATEGORY_IMAGE = "frontend/assets/img/no-image.png"
+
+
+def get_category_image(category):
+    image_path = CATEGORY_IMAGE_PATHS.get(
+        category.name.strip().casefold(),
+        DEFAULT_CATEGORY_IMAGE,
+    )
+    return {
+        "src": static(image_path),
+        "alt": category.name,
+    }
+
+
 @require_GET
 def categories_api(request):
     categories = Category.active.filter(parent__isnull=True)
@@ -872,25 +922,18 @@ def categories_api(request):
         subcategories = category.children.filter(is_deleted=False)
 
         subcategories_data = []
-
         for subcategory in subcategories:
             subcategories_data.append({
                 "id": subcategory.id,
                 "title": subcategory.name,
-                "image": {
-                    "src": "",
-                    "alt": subcategory.name
-                }
+                "image": get_category_image(subcategory),
             })
 
         data.append({
             "id": category.id,
             "title": category.name,
-            "image": {
-                "src": "",
-                "alt": category.name
-            },
-            "subcategories": subcategories_data
+            "image": get_category_image(category),
+            "subcategories": subcategories_data,
         })
 
     return JsonResponse(data, safe=False)
