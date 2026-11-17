@@ -75,13 +75,23 @@ class CartItemInline(admin.TabularInline):
     extra = 0
 
 
+@admin.action(description="Soft delete выбранных корзин")
+def soft_delete_carts(modeladmin, request, queryset):
+    now = timezone.now()
+
+    queryset.filter(is_deleted=False).update(
+        is_deleted=True,
+        deleted_at=now,
+    )
+
+
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "session_key", "is_deleted", "created_at")
     list_filter = ("is_deleted",)
     search_fields = ("user__username", "session_key")
     inlines = [CartItemInline]
-
+    actions = [soft_delete_carts]
 
 @admin.register(CartItem)
 class CartItemAdmin(admin.ModelAdmin):
@@ -102,6 +112,18 @@ class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "phone")
     search_fields = ("user__username", "user__email", "phone")
 from .models import Manufacturer
+
+
+@admin.action(description="Soft delete выбранных производителей")
+def soft_delete_manufacturers(modeladmin, request, queryset):
+    now = timezone.now()
+
+    queryset.filter(is_deleted=False).update(
+        is_deleted=True,
+        deleted_at=now,
+    )
+
+
 @admin.register(Manufacturer)
 class ManufacturerAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "slug", "is_deleted", "deleted_at")
@@ -109,10 +131,14 @@ class ManufacturerAdmin(admin.ModelAdmin):
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
     readonly_fields = ("is_deleted", "deleted_at")
+    actions = [soft_delete_manufacturers]
+
     def delete_model(self, request, obj):
         obj.delete()
+
     def delete_queryset(self, request, queryset):
         queryset.delete()
+
 
 @admin.register(ProductAttribute)
 class ProductAttributeAdmin(admin.ModelAdmin):
