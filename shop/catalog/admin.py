@@ -7,6 +7,7 @@ from .models import Category, Product, Review
 from .models import Cart, CartItem
 from .models import Banner
 from .models import UserProfile
+from .models import Order, OrderItem
 
 
 @admin.action(description="Soft delete выбранных товаров")
@@ -158,3 +159,85 @@ class ProductAttributeValueAdmin(admin.ModelAdmin):
             f"Soft-deleted {count} attribute value(s).",
         )
     soft_delete_selected.short_description = "Soft-delete selected attribute values"
+
+
+@admin.action(description="Soft delete выбранных заказов")
+def soft_delete_orders(modeladmin, request, queryset):
+    now = timezone.now()
+
+    queryset.filter(is_deleted=False).update(
+        is_deleted=True,
+        deleted_at=now,
+    )
+    OrderItem.objects.filter(
+        order__in=queryset,
+        is_deleted=False,
+    ).update(
+        is_deleted=True,
+        deleted_at=now,
+    )
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    fields = ("product", "price", "count", "is_deleted")
+    readonly_fields = ("deleted_at",)
+    show_change_link = True
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "user",
+        "status",
+        "total_cost",
+        "created_at",
+        "is_deleted",
+    )
+    list_filter = ("status", "is_deleted", "created_at")
+    search_fields = (
+        "id",
+        "user__username",
+        "user__email",
+        "full_name",
+        "phone",
+        "email",
+    )
+    readonly_fields = ("created_at", "deleted_at")
+    inlines = [OrderItemInline]
+    actions = [soft_delete_orders]
+
+    def delete_model(self, request, obj):
+        obj.delete()
+
+    def delete_queryset(self, request, queryset):
+        for order in queryset:
+            order.delete()
+
+
+@admin.register(OrderItem)
+class OrderItemAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "order",
+        "product",
+        "price",
+        "count",
+        "is_deleted",
+    )
+    list_filter = ("is_deleted", "product")
+    search_fields = (
+        "order__id",
+        "order__user__username",
+        "product__name",
+    )
+    readonly_fields = ("deleted_at",)
+
+    def delete_model(self, request, obj):
+        obj.delete()
+
+    def delete_queryset(self, request, queryset):
+        for item in queryset:
+            item.delete()
