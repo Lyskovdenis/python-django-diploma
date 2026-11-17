@@ -313,11 +313,13 @@ class CartItem(models.Model):
 
 
 class Order(models.Model):
+    STATUS_DRAFT = "draft"
     STATUS_NEW = "new"
     STATUS_PAID = "paid"
     STATUS_CANCELED = "canceled"
 
     STATUS_CHOICES = [
+        (STATUS_DRAFT, "Черновик"),
         (STATUS_NEW, "Новый"),
         (STATUS_PAID, "Оплачен"),
         (STATUS_CANCELED, "Отменён"),
@@ -329,9 +331,9 @@ class Order(models.Model):
         related_name="orders",
         verbose_name="Пользователь",
     )
-    full_name = models.CharField("ФИО", max_length=200)
-    phone = models.CharField("Телефон", max_length=32)
-    email = models.EmailField("E-mail")
+    full_name = models.CharField("ФИО", max_length=200, blank=True, null=True)
+    phone = models.CharField("Телефон", max_length=32, blank=True, null=True)
+    email = models.EmailField("E-mail", blank=True, null=True)
     delivery_type = models.CharField(
         "Тип доставки",
         max_length=20,
@@ -339,9 +341,11 @@ class Order(models.Model):
             ("ordinary", "Обычная доставка"),
             ("express", "Экспресс доставка"),
         ],
+        blank=True,
+        null=True,
     )
-    city = models.CharField("Город", max_length=100)
-    address = models.TextField("Адрес")
+    city = models.CharField("Город", max_length=100, blank=True, null=True)
+    address = models.TextField("Адрес", blank=True, null=True)
     payment_type = models.CharField(
         "Способ оплаты",
         max_length=20,
@@ -349,6 +353,8 @@ class Order(models.Model):
             ("online", "Онлайн картой"),
             ("someone", "Онлайн со случайного чужого счёта"),
         ],
+        blank=True,
+        null=True,
     )
     total_cost = models.DecimalField(
         "Итоговая стоимость",

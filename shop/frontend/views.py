@@ -657,7 +657,10 @@ def create_order_api(request):
             status=400,
         )
 
-    order = Order.objects.create(user=request.user)
+    order = Order.objects.create(
+        user=request.user,
+        status=Order.STATUS_DRAFT,
+    )
 
     for cart_item in cart_items:
         OrderItem.objects.create(
@@ -684,6 +687,12 @@ def order_api(request, id):
         id=id,
         user=request.user,
     )
+
+    if order.status == Order.STATUS_PAID:
+        return JsonResponse(
+            {"error": "Заказ уже оплачен и не может быть изменён."},
+            status=400,
+        )
 
     if request.method == "GET":
         return JsonResponse(serialize_order(order))
@@ -744,7 +753,7 @@ def confirm_order_data(request, order):
     order.city = city
     order.address = address
     order.payment_type = payment_type
-    order.status = Order.STATUS_PAID
+    order.status = Order.STATUS_NEW
     order.save()
 
     return JsonResponse(
@@ -821,6 +830,18 @@ def payment_api(request, id):
         user=request.user,
     )
 
+    if order.status == Order.STATUS_DRAFT:
+        return JsonResponse(
+            {"error": "Сначала подтвердите данные заказа."},
+            status=400,
+        )
+
+    if order.status == Order.STATUS_PAID:
+        return JsonResponse(
+            {"error": "Заказ уже оплачен."},
+            status=400,
+        )
+
     order.status = Order.STATUS_PAID
     order.save(update_fields=["status"])
 
@@ -862,6 +883,7 @@ def orders_api(request):
     orders = (
         Order.active
         .filter(user=request.user)
+        .exclude(status=Order.STATUS_DRAFT)
         .prefetch_related("items__product")
         .order_by("-created_at")
     )
