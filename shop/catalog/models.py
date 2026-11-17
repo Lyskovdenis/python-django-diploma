@@ -351,7 +351,7 @@ class Order(models.Model):
         max_length=20,
         choices=[
             ("online", "Онлайн картой"),
-            ("someone", "Онлайн со случайного чужого счёта"),
+            ("someone", "Оплата при получении"),
         ],
         blank=True,
         null=True,

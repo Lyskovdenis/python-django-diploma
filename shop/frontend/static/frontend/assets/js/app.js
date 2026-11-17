@@ -34,11 +34,11 @@ createApp({
 					return response.data ? response.data : response.json?.()
 				})
 				.catch((error) => {
-					console.warn(
-						`Метод '${url}' вернул статус код ${error.response.status}`
-					)
-					throw new Error()
-				})
+    console.warn(
+        `Метод '${url}' вернул статус код ${error.response.status}`
+    )
+    throw error
+})
 		},
 		getData(url, payload) {
 			return axios

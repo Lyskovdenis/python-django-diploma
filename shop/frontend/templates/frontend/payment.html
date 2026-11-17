@@ -20,19 +20,9 @@
     <div class="Section">
       <div class="wrap">
         <form class="form Payment" @submit.prevent="submitPayment">
-          <div class="Payment-card">
+          <div class="Payment-card" v-if="paymentType !== 'someone'">
             <div class="form-group">
-              <!-- <label for="number" class="form-label">Номер карты
-                <input class="form-input Payment-bill"
-                       id="number1"
-                       name="number1"
-                       type="text"
-                       placeholder="9999 9999 9999 9999"
-                       data-mask="9999 9999 9999 9999"
-                       v-model="number1"
-                       data-validate="require pay"/>
-              </label> -->
-              <label for="number1"  class="form-label">
+              <label for="number1" class="form-label">
                 Номер карты
                 <input class="form-input Payment-bill"
                        id="number1"
@@ -45,8 +35,8 @@
                 >
               </label>
             </div>
-            <div class="form-group ">
-              <label for="month"  class="form-label">
+            <div class="form-group">
+              <label for="month" class="form-label">
                 Месяц
                 <input class="form-input Payment-bill"
                        id="month"
@@ -59,8 +49,8 @@
                 >
               </label>
             </div>
-            <div class="form-group ">
-              <label for="year"  class="form-label">
+            <div class="form-group">
+              <label for="year" class="form-label">
                 Год
                 <input class="form-input Payment-bill"
                        id="year"
@@ -74,7 +64,7 @@
               </label>
             </div>
             <div class="form-group">
-              <label for="code"  class="form-label">
+              <label for="code" class="form-label">
                 CVV
                 <input class="form-input Payment-bill"
                        id="code"
@@ -88,21 +78,23 @@
               </label>
             </div>
             <div class="form-group">
-              <label for="name"  class="form-label">
+              <label for="name" class="form-label">
                 ФИО
                 <input class="form-input Payment-bill"
                        id="name"
                        name="name"
                        type="text"
                        data-validate="require"
-                       placeholder="Сельдерей Ананасов"
+                       placeholder="Иван Иванов"
                        v-model="name"
                 >
               </label>
             </div>
           </div>
           <div class="Payment-pay">
-            <button class="btn btn_primary" type="submit">Оплатить</button>
+            <button class="btn btn_primary" type="submit">
+              ${ paymentType === 'someone' ? 'Подтвердить заказ' : 'Оплатить' }$
+            </button>
           </div>
         </form>
       </div>
