@@ -430,7 +430,14 @@ def product_api(request, id):
                 attribute__is_deleted=False,
             ).select_related("attribute")
         ],
-        "tags": [],
+        "tags": [
+    {
+        "id": tag.id,
+        "name": tag.name,
+        "slug": tag.slug,
+    }
+    for tag in product_obj.tags.all()
+],
         "reviews": [serialize_review(review) for review in reviews],
     })
 
