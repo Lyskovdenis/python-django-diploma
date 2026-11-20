@@ -1,7 +1,5 @@
 import json
 
-from frontend.tasks import send_order_confirmation_email
-
 import re
 from django.db.models import Count, Max, Min, Q
 from django.contrib import messages
@@ -29,9 +27,11 @@ from catalog.models import (
     Product,
     ProductAttribute,
     Review,
+    Sale,
     Tag,
     UserProfile,
 )
+from frontend.tasks import send_order_confirmation_email
 
 
 def get_category_tree_ids(category_id):
@@ -1198,3 +1198,66 @@ def tags_api(request):
         ],
         safe=False,
     )
+
+
+@require_GET
+def sales_api(request):
+    from django.core.paginator import Paginator
+    from decimal import Decimal
+
+    try:
+        current_page = int(request.GET.get("currentPage", "1"))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"error": "Номер страницы должен быть числом."},
+            status=400,
+        )
+
+    if current_page < 1:
+        return JsonResponse(
+            {"error": "Номер страницы должен быть больше нуля."},
+            status=400,
+        )
+
+    today = timezone.localdate()
+
+    sales = (
+        Sale.active
+        .filter(
+            Q(date_from__isnull=True) | Q(date_from__lte=today),
+            Q(date_to__isnull=True) | Q(date_to__gte=today),
+            product__is_deleted=False,
+        )
+        .select_related("product")
+        .order_by("-id")
+    )
+
+    paginator = Paginator(sales, 8)
+    page = paginator.get_page(current_page)
+
+    items = []
+
+    for sale in page.object_list:
+        product = sale.product
+
+        items.append({
+            "id": product.id,
+            "title": product.name,
+            "price": str(product.price),
+            "salePrice": str(sale.sale_price),
+            "dateFrom": sale.date_from.isoformat() if sale.date_from else "",
+            "dateTo": sale.date_to.isoformat() if sale.date_to else "",
+            "images": [
+                {
+                    "src": product.image_url,
+                    "alt": product.name,
+                }
+            ],
+        })
+
+    return JsonResponse({
+        "items": items,
+        "currentPage": page.number,
+        "lastPage": paginator.num_pages,
+        "total": paginator.count,
+    })

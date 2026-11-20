@@ -44,4 +44,5 @@ urlpatterns = [
     path("api/order/<int:id>/", views.order_api, name="order_api"),
     path("sale/", TemplateView.as_view(template_name="frontend/sale.html"), name="sale"),
     path("sales/", TemplateView.as_view(template_name="frontend/sale.html"), name="sales"),
+    path("api/sales/", views.sales_api, name="sales_api"),
 ]

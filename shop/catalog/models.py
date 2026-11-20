@@ -4,6 +4,8 @@ from django.db import models
 from django.utils import timezone
 from django.templatetags.static import static
 from django.conf import settings
+from django.core.validators import MinValueValidator, MaxValueValidator
+from decimal import Decimal
 
 
 class ActiveManager(models.Manager):
@@ -499,6 +501,45 @@ class Banner(models.Model):
             return self.image.url
 
         return static("frontend/assets/img/no-image.png")
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_at"])
+
+
+class Sale(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="sales",
+        verbose_name="Товар",
+    )
+    discount_percent = models.PositiveSmallIntegerField(
+        "Скидка, %",
+        validators=[MinValueValidator(1), MaxValueValidator(99)],
+    )
+    date_from = models.DateField("Дата начала", null=True, blank=True)
+    date_to = models.DateField("Дата окончания", null=True, blank=True)
+    is_deleted = models.BooleanField("Удалена", default=False)
+    deleted_at = models.DateTimeField("Дата удаления", null=True, blank=True)
+
+    objects = models.Manager()
+    active = ActiveManager()
+
+    class Meta:
+        verbose_name = "Акция"
+        verbose_name_plural = "Акции"
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.product} — {self.discount_percent}%"
+
+    @property
+    def sale_price(self):
+        discount = Decimal(self.discount_percent) / Decimal(100)
+        price = self.product.price * (Decimal(1) - discount)
+        return price.quantize(Decimal("0.01"))
 
     def delete(self, using=None, keep_parents=False):
         self.is_deleted = True
