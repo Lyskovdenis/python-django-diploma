@@ -26,12 +26,12 @@
             <a :href="`/product/${card.id}/`"><div class="Card-picture" >
               <img :src="card.images[0].src" :alt="card.images[0].alt"/>
             </div>
-              <div v-if="card.dateFrom" class="Card-date">
-                <strong class="Card-date-number">${ card.dateFrom }$</strong>
-              </div>
-              <div v-if="card.dateTo" class="Card-date Card-date_to">
-                <strong class="Card-date-number">${ card.dateTo }$</strong>
-              </div>
+<div v-if="card.dateFrom" class="Card-date">
+  <strong class="Card-date-number">с ${ card.dateFrom }</strong>
+</div>
+<div v-if="card.dateTo" class="Card-date Card-date_to">
+  <strong class="Card-date-number">до ${ card.dateTo }$</strong>
+</div>
               <div class="Card-content">
                 <strong class="Card-title">${ card.title }$</strong>
                 <div class="Card-description"><s>${ card.price }$</s></div>
