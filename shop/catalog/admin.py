@@ -1,7 +1,8 @@
 from django.contrib import admin
-from catalog.models import ProductAttribute, ProductAttributeValue
+from catalog.models import ProductAttribute, ProductAttributeValue, Tag
 
 from django.utils import timezone
+from django.contrib import admin
 
 from .models import Category, Product, Review
 from .models import Cart, CartItem
@@ -267,3 +268,9 @@ class OrderItemAdmin(admin.ModelAdmin):
     def delete_queryset(self, request, queryset):
         for item in queryset:
             item.delete()
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "slug")
+    search_fields = ("name", "slug")

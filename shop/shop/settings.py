@@ -150,7 +150,7 @@ CELERY_RESULT_BACKEND = os.getenv(
 )
 CELERY_TASK_ALWAYS_EAGER = os.getenv(
     "CELERY_TASK_ALWAYS_EAGER",
-    "true",
+    "false",
 ).lower() == "true"
 
 CELERY_TASK_EAGER_PROPAGATES = True

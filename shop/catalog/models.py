@@ -664,3 +664,4 @@ class ProductAttributeValue(AttributeSoftDeleteModel):
             raise ValidationError({
                 "value": "\u0417\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u043f\u0443\u0441\u0442\u044b\u043c."
             })
+
