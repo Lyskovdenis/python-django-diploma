@@ -436,8 +436,12 @@ def product_api(request, id):
 
 
 @require_POST
-@login_required
 def product_reviews_api(request, id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"detail": "Authentication required."},
+            status=401,
+        )
     product_obj = get_object_or_404(Product.active, id=id)
 
     content_type = request.content_type or ""
