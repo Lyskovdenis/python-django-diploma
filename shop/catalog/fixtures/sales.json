@@ -1,0 +1,38 @@
+[
+  {
+    "model": "catalog.sale",
+    "pk": 1,
+    "fields": {
+      "product": 102,
+      "discount_percent": 15,
+      "date_from": "2026-11-01",
+      "date_to": "2026-12-31",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.sale",
+    "pk": 2,
+    "fields": {
+      "product": 8,
+      "discount_percent": 20,
+      "date_from": "2026-11-01",
+      "date_to": "2026-12-31",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  },
+  {
+    "model": "catalog.sale",
+    "pk": 3,
+    "fields": {
+      "product": 6,
+      "discount_percent": 10,
+      "date_from": "2026-11-01",
+      "date_to": "2026-12-31",
+      "is_deleted": false,
+      "deleted_at": null
+    }
+  }
+]

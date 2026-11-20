@@ -1,2 +1,26 @@
-
+# macOS
 .DS_Store
+
+# PyCharm
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Django
+shop/venv/
+shop/db.sqlite3
+shop/.env
+shop/staticfiles/
+shop/media/
+shop/seed_catalog.py
+test-venv/
+venv/
+diploma-frontend/build/
+diploma-frontend/diploma_frontend.egg-info/
+diploma-frontend/diploma_frontend.egg-info/
+*.backup-*
+patch_*.py
+distribute_attribute_values.py
+show_attribute_values.py
