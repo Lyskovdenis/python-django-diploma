@@ -1,5 +1,7 @@
 import json
 
+from frontend.tasks import send_order_confirmation_email
+
 import re
 from django.db.models import Count, Max, Min, Q
 from django.contrib import messages
@@ -27,6 +29,7 @@ from catalog.models import (
     Product,
     ProductAttribute,
     Review,
+    Tag,
     UserProfile,
 )
 
@@ -755,6 +758,7 @@ def confirm_order_data(request, order):
     order.payment_type = payment_type
     order.status = Order.STATUS_NEW
     order.save()
+    send_order_confirmation_email.delay(order.id)
 
     return JsonResponse(
         {"orderId": order.id},
@@ -1179,5 +1183,18 @@ def sign_in_api(request):
     )
 
 
+@require_GET
 def tags_api(request):
-    return JsonResponse([], safe=False)
+    tags = Tag.objects.all().order_by("name", "id")
+
+    return JsonResponse(
+        [
+            {
+                "id": tag.id,
+                "name": tag.name,
+                "slug": tag.slug,
+            }
+            for tag in tags
+        ],
+        safe=False,
+    )

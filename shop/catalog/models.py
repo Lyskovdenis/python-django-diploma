@@ -96,6 +96,21 @@ class Manufacturer(models.Model):
         result = manager.filter(pk=self.pk).delete()
         self.refresh_from_db(using=using)
         return result
+
+
+class Tag(models.Model):
+    name = models.CharField("Название", max_length=100, unique=True)
+    slug = models.SlugField("Slug", max_length=100, unique=True)
+
+    class Meta:
+        verbose_name = "Тег"
+        verbose_name_plural = "Теги"
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
 class Product(models.Model):
     manufacturer = models.ForeignKey(
         "catalog.Manufacturer",
@@ -172,6 +187,13 @@ class Product(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_at"])
+
+    tags = models.ManyToManyField(
+        Tag,
+        blank=True,
+        related_name="products",
+        verbose_name="Теги",
+    )
 
 
 class Review(models.Model):
